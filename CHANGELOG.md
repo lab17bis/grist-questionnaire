@@ -2,6 +2,10 @@
 
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
+## 2026-12-01 (Autre et choix exclusif)
+- Correction : la case « Autre » et le champ « Précisez » avaient le même identifiant HTML ; cliquer sur « Précisez » cochait ou décochait « Autre ». Chacun a maintenant son identifiant.
+- Nouveau réglage « Choix exclusif » pour une question à choix multiples : cocher ce choix (par exemple « Aucun ») décoche les autres, et cocher un autre le décoche.
+
 ## 2026-11-28 (période de réponse, réponses préremplies figées)
 - **Période de réponse** (onglet *Textes*) : dates d'ouverture et de clôture, message après la clôture. En dehors de la période, la page affiche un message au lieu du formulaire ; une réponse envoyée après la clôture (page restée ouverte) est refusée. Contrôle fait dans le navigateur.
 - Réglage par question « Si la réponse est préremplie par l'adresse » : modifiable (par défaut), affichée sans modification, ou masquée. Sans effet si la valeur n'est pas reconnue.

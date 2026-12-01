@@ -429,9 +429,9 @@
 
     // Option « Autre » : un champ de précision qui apparaît quand elle est choisie.
     function zoneAutre(estChoisi) {
-      champAutre = h("input", { class: "fr-input", type: "text", id: id + "-autre", name: id + "-autre", maxlength: "200", autocomplete: "off" });
+      champAutre = h("input", { class: "fr-input", type: "text", id: id + "-precision", name: id + "-precision", maxlength: "200", autocomplete: "off" });
       var groupe = h("div", { class: "fr-input-group qd-autre", hidden: true }, [
-        h("label", { class: "fr-label", for: id + "-autre", text: "Précisez" }), champAutre
+        h("label", { class: "fr-label", for: id + "-precision", text: "Précisez" }), champAutre
       ]);
       var maj = function () { if (estChoisi()) { groupe.removeAttribute("hidden"); } else { groupe.setAttribute("hidden", ""); } };
       q.autreChoisi = estChoisi;
@@ -573,6 +573,17 @@
         brancherAutre(zoneAutre(function () {
           return Array.prototype.some.call(noeud.querySelectorAll("input:checked"), function (c) { return c.value === LIB_AUTRE; });
         }), noeud, noeud);
+      }
+      // Choix exclusif (par exemple « Aucun ») : le cocher décoche les autres, cocher un autre le décoche.
+      if (fam === "choix_multiple" && el.exclusif) {
+        noeud.addEventListener("change", function (ev) {
+          var c = ev.target;
+          if (!c || c.type !== "checkbox" || !c.checked) { return; }
+          Array.prototype.forEach.call(noeud.querySelectorAll("input[type=checkbox]"), function (x) {
+            if (x !== c && ((c.value === el.exclusif) || (x.value === el.exclusif))) { x.checked = false; }
+          });
+          Array.prototype.forEach.call(noeud.querySelectorAll("input[type=checkbox]"), function (x) { x.dispatchEvent(new Event("change", { bubbles: false })); });
+        });
       }
       q.lire = function () {
         var vals = Array.prototype.map.call(noeud.querySelectorAll("input:checked"), function (c) {

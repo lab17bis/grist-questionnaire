@@ -610,6 +610,9 @@
         html += champTexte("choixMin", "Nombre minimal de choix (facultatif)", obj.choixMin || "", { type: "number", aide: "Par exemple 1." });
         html += champTexte("choixMax", "Nombre maximal de choix (facultatif)", obj.choixMax || "", { type: "number", aide: "Par exemple 3 : la personne ne peut pas en cocher davantage." });
       }
+      if (fam === "choix_multiple" && affiche !== "classement") {
+        html += champTexte("exclusif", "Choix exclusif (facultatif)", obj.exclusif || "", { aide: "Recopiez un des choix, par exemple « Aucun » : le cocher décoche les autres, et inversement." });
+      }
       if ((fam === "choix" || fam === "choix_multiple") && affiche !== "classement") {
         html += champCase("autre", "Ajouter un choix « Autre » avec précision", !!obj.autre,
           "Un champ libre apparaît quand « Autre » est choisi ; la précision va dans une colonne Grist dédiée.");

@@ -52,6 +52,23 @@ with sync_playwright() as p:
     verifier('autre : précision réclamée', pg.locator('.fr-message--error').count() > 0)
     pg.locator('.qd-autre input').fill('Bouche à oreille')
     verifier('autre : choix + précision envoyés', envoyer(pg) == [{'A': 'Autre', 'A_precision': 'Bouche à oreille'}])
+    # Identifiants uniques : cliquer sur « Précisez » ne doit pas cocher « Autre »
+    monter([q('a', colonne='A', libelle='Source', type='Choice', choix=['Web', 'Presse'], autre=True, colonneAutre='A_precision')],
+           {'A': {'type': 'Choice', 'choix': ['Web', 'Presse']}})
+    pg.get_by_label('Autre', exact=True).check()
+    ids = pg.evaluate("Array.from(document.querySelectorAll('[id]')).map(e => e.id)")
+    verifier('autre : identifiants uniques', len(ids) == len(set(ids)))
+    pg.locator('label', has_text='Précisez').click()
+    verifier('autre : le libellé « Précisez » ne décoche pas « Autre »', pg.get_by_label('Autre', exact=True).is_checked())
+    # --- Choix exclusif
+    monter([q('a', colonne='A', libelle='Obstacles', type='ChoiceList', choix=['X', 'Y', 'Aucun'], exclusif='Aucun')],
+           {'A': {'type': 'ChoiceList', 'choix': ['X', 'Y', 'Aucun']}})
+    pg.get_by_label('X', exact=True).check(); pg.get_by_label('Y', exact=True).check()
+    pg.get_by_label('Aucun', exact=True).check()
+    verifier('exclusif : cocher « Aucun » décoche les autres', not pg.get_by_label('X', exact=True).is_checked() and not pg.get_by_label('Y', exact=True).is_checked())
+    pg.get_by_label('Y', exact=True).check()
+    verifier('exclusif : cocher un autre décoche « Aucun »', not pg.get_by_label('Aucun', exact=True).is_checked())
+    verifier('exclusif : réponse envoyée', envoyer(pg) == [{'A': ['L', 'Y']}])
 
     # --- Réponse par défaut
     monter([q('a', colonne='A', libelle='Ville', type='Text', defaut='Reims'),
