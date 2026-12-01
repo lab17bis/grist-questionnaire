@@ -27,7 +27,8 @@ Usages possibles : inscription à un événement, demande d'accompagnement, appe
 - **Types de réponse** : texte court ou long, adresse électronique, téléphone, adresse web (lien), nombre, note sur une échelle, date, heure, date et heure, choix unique, choix multiples, oui / non, case d'accord, références vers une autre table.
 - **Options de réponse** (toutes facultatives, réglées question par question) :
   - nombre minimal et maximal de choix pour les choix multiples ;
-  - choix « Autre » avec champ de précision, enregistré dans une colonne dédiée ;
+  - choix « Autre » avec champ de précision, enregistré dans une colonne dédiée (créée quand on enregistre la question) ;
+  - choix exclusif : cocher un choix (par exemple « Aucun ») décoche les autres, et inversement ;
   - réponse par défaut ;
   - réponse préremplie par l'adresse : `?pre_<Colonne>=valeur` remplit la question liée à cette colonne (par exemple `?pre_Code=K7P2QX`, utilisé par les liens de vote personnels de grist-consultation). Pour une référence, la valeur est l'identifiant de la ligne ou son libellé affiché (`?pre_Consultation=4`). Par défaut la personne peut encore la modifier ; chaque question peut aussi l'afficher sans modification possible, ou la masquer (la valeur est quand même envoyée). Si la valeur n'est pas reconnue, la question reste ordinaire. Le paramètre est lu aussi après un `#`.
   - période de réponse (onglet *Textes*) : dates d'ouverture et de clôture ; en dehors, la page n'affiche qu'un message et n'envoie rien, y compris si la clôture arrive pendant la saisie. Ce contrôle se fait dans le navigateur : il n'empêche pas un envoi fabriqué à la main. Pour une limite stricte, dépubliez le formulaire Grist à la clôture, ou utilisez un outil qui contrôle les dates dans Grist (grist-consultation le fait pour les votes).
