@@ -195,6 +195,37 @@
     return u;
   }
 
+  // Après un import : les questions dont la colonne n'existe pas dans la table sont marquées « à créer »
+  // (comme une question ajoutée à la main) ; les colonnes de précision et de lignes de tableau absentes
+  // sont recréées à l'enregistrement. Renvoie les noms des colonnes qui seront créées.
+  function marquerColonnesManquantes(config) {
+    var noms = [];
+    M.elementsOrdonnes(config).forEach(function (o) {
+      var el = o.element;
+      if (el.genre === "question") {
+        if (el.colonne && !colonne(el.colonne)) {
+          el.colonneVoulue = el.colonne;
+          noms.push(el.colonne);
+          el.colonne = null;
+          el.aCreer = { type: el.type || "Text" };
+        }
+        if (el.colonneAutre && !colonne(el.colonneAutre)) { noms.push(el.colonneAutre); delete el.colonneAutre; }
+      } else if (el.genre === "matrice") {
+        (el.lignes || []).forEach(function (l) {
+          if (l.colonne && !colonne(l.colonne)) { noms.push(l.colonne); delete l.colonne; }
+        });
+      }
+    });
+    return noms;
+  }
+
+  // Questions qui pointent vers une colonne absente de la table (et qui ne seront pas créées).
+  function questionsSansColonne() {
+    return toutesQuestions().map(function (o) { return o.element; }).filter(function (el) {
+      return !el.aCreer && el.colonne && !colonne(el.colonne);
+    }).map(function (el) { return el.libelle || el.colonne; });
+  }
+
   // Colonnes ajoutées par le questionnaire lui-même (précision « Autre », lignes de tableau).
   function colonnesCompagnes() {
     var u = {};
@@ -809,6 +840,26 @@
     html += "<div class=\"fr-callout fr-mt-3w\"><h3 class=\"fr-callout__title\">Public ou réservé ?</h3><p class=\"fr-callout__text fr-text--sm\">Le lien ci-dessus est public : toute personne qui l'a peut répondre, sans compte. Pour un questionnaire interne, ne le diffusez pas : invitez les personnes dans le document Grist (<strong>Partager</strong>, rôle Éditeur) et envoyez-leur l'adresse de la page Grist qui contient le formulaire.</p></div>";
     html += "</div>";
     $("#vue").innerHTML = html;
+    if (lien) { signalerChampsAbsents(); }
+  }
+
+  // Colonnes du questionnaire qui ne font pas partie du formulaire Grist publié : leurs réponses seraient perdues.
+  async function signalerChampsAbsents() {
+    try {
+      var cible = M.analyserLienGrist(E.config.publication.lienGrist);
+      if (!cible) { return; }
+      var champs = colonnesEnLignes(await grist.docApi.fetchTable("_grist_Views_section_field"))
+        .filter(function (f) { return f.parentId === cible.section; });
+      var presentes = {};
+      champs.forEach(function (f) { presentes[f.colRef] = true; });
+      var utilisees = colonnesUtilisees();
+      var absents = E.toutesColonnes.filter(function (c) { return utilisees[c.colId] && !c.isFormula && !presentes[c.id]; });
+      var zone = $("#controles");
+      if (absents.length && zone && E.vue === "publication") {
+        zone.innerHTML = "<div class=\"fr-alert fr-alert--warning fr-alert--sm\"><p>" + absents.length + " colonne(s) du questionnaire ne sont pas dans le formulaire Grist publié, leurs réponses ne seraient pas gardées : " +
+          absents.map(function (c) { return esc(c.colId); }).join(", ") + ". Cliquez sur « Vérifier et connecter » pour les y ajouter.</p></div>";
+      }
+    } catch (e) { /* vérification facultative */ }
   }
 
   function afficherJson() {
@@ -870,8 +921,7 @@
         if (presentes[c.id]) { return false; }
         if (c.colId === M.NOM_COLONNE_CONFIG) { return true; }
         if (colonnesCompagnes()[c.colId]) { return true; }
-        var fam = M.famille(c.type);
-        return utilisees[c.colId] && (fam === "ref" || fam === "ref_multiple");
+        return !!utilisees[c.colId] && !c.isFormula;
       });
       if (aAjouter.length) {
         await grist.docApi.applyUserActions(aAjouter.map(function (c, k) {
@@ -926,12 +976,13 @@
             info.widgetOptions = JSON.stringify({ choices: lesChoix });
           }
           if (el.affichage === "lien") { info.widgetOptions = JSON.stringify({ widget: "HyperLink" }); }
-          return ["AddColumn", E.tableId, sanitizerColId(el.libelle), info];
+          return ["AddColumn", E.tableId, sanitizerColId(el.colonneVoulue || el.libelle), info];
         }));
         nouvelles.forEach(function (el, i) {
           el.colonne = res.retValues[i].colId;
           el.type = el.aCreer.type;
           delete el.aCreer;
+          delete el.colonneVoulue;
         });
       }
 
@@ -1006,6 +1057,13 @@
       E.choixModifies = {};
       await chargerMeta();
       E.toutesColonnesDoc = null;
+      var sansColonne = questionsSansColonne();
+      if (sansColonne.length) {
+        marquerModifie(true);
+        message("error", "Enregistrement incomplet : " + sansColonne.length + " question(s) pointent vers une colonne absente de la table « " + E.tableId +
+          " » (" + sansColonne.join(", ") + "). Leurs réponses ne seraient pas gardées. Choisissez une colonne existante pour chacune, ou recréez la question.");
+        return;
+      }
       marquerModifie(false);
       if (problemes.length) {
         message("warning", "Enregistré, mais à vérifier : " + problemes.join(" "));
@@ -1172,8 +1230,14 @@
           importee.publication = E.config.publication;
           E.config = importee;
           E.selection = null;
+          var manquantes = marquerColonnesManquantes(importee);
           marquerModifie(true);
-          message("success", "Configuration importée. Vérifiez les colonnes puis enregistrez.");
+          if (manquantes.length) {
+            message("warning", "Configuration importée. " + manquantes.length + " colonne(s) absente(s) de la table « " + E.tableId +
+              " » seront créées à l'enregistrement : " + manquantes.join(", ") + ". Enregistrez, puis connectez le formulaire dans l'onglet Publication.");
+          } else {
+            message("success", "Configuration importée. Toutes les colonnes existent déjà : enregistrez.");
+          }
         } catch (err) {
           message("error", "Texte invalide : " + err.message);
         }

@@ -43,7 +43,7 @@ Usages possibles : inscription à un événement, demande d'accompagnement, appe
 - **En-tête et pied de page** configurables : bloc-marque, logo, titre, sous-titre, boutons, liens et logos de pied de page, mention d'accessibilité.
 - **Message de confirmation** et **mentions sur les données personnelles** personnalisables.
 - **Intégration** dans un autre site (iframe, sans en-tête ni pied de page).
-- **Export et import** des réglages, pour réutiliser un questionnaire dans un autre document.
+- **Export et import** des réglages, pour réutiliser un questionnaire dans un autre document : les colonnes absentes de la table sont créées à l'enregistrement, avec leur type et leurs choix.
 
 ## Le brancher en 5 minutes
 

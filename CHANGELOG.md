@@ -2,6 +2,10 @@
 
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
+## 2026-12-01 (import JSON)
+- Correction : l'import d'une configuration JSON ne créait pas les colonnes absentes de la table, et l'éditeur affichait « Enregistré » alors que les réponses n'auraient pas été gardées. Les colonnes manquantes (questions, précision de « Autre », lignes de tableau) sont maintenant listées à l'import puis créées à l'enregistrement, sous le nom du JSON, avec leur type et leurs choix.
+- Une question qui pointe vers une colonne absente n'est plus enregistrée en silence : message d'erreur, statut « Non enregistré ».
+- Onglet Publication : toutes les colonnes du questionnaire sont ajoutées au formulaire Grist publié à la connexion, et celles qui en manquent sont signalées.
 ## 2026-12-01 (Autre et choix exclusif)
 - Correction : la case « Autre » et le champ « Précisez » avaient le même identifiant HTML ; cliquer sur « Précisez » cochait ou décochait « Autre ». Chacun a maintenant son identifiant.
 - Nouveau réglage « Choix exclusif » pour une question à choix multiples : cocher ce choix (par exemple « Aucun ») décoche les autres, et cocher un autre le décoche.
