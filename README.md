@@ -114,7 +114,7 @@ Personne qui répond ──> page DSFR (ce dépôt, GitHub Pages)
 - Pas de dépôt de fichiers : Grist refuse l'enregistrement d'un fichier déposé par une personne anonyme (vérifié le 26 novembre 2026 sur grist.numerique.gouv.fr : « Cannot access attachment »). L'éditeur ne propose donc pas ce type de question et signale une question fichier déjà présente. Pour récupérer un document, demandez son adresse (réponse de type lien).
 - Le minimum de choix ne s'applique qu'aux questions renseignées : pour exiger une réponse, cochez aussi « Réponse obligatoire ».
 - Renommer une ligne de tableau garde sa colonne ; la supprimer du questionnaire conserve la colonne et ses données dans Grist.
-- Pas encore de calculs, de score, de redirection selon les réponses, ni de pré-remplissage par l'adresse.
+- Pas encore de calculs, de score, ni de redirection selon les réponses (un score se calcule dans Grist, par une colonne formule de la table des réponses). Pas de jauge par option : le formulaire public ne lit pas les réponses déjà reçues. Le pré-remplissage par l'adresse existe (`?pre_<Colonne>=`, voir plus haut).
 - Aucun audit RGAA n'a été mené.
 
 ## Version stable et version en cours
@@ -132,6 +132,7 @@ Plusieurs outils de la même famille peuvent travailler dans un même document G
 - **Une seule table `Personnes`** par document. Colonne commune : `Nom`. Colonnes facultatives reconnues par tous : `Email` et `Structure` (référence à `Structures`). Un outil lit cette table si elle existe et la crée seulement si elle manque. Il n'y ajoute que ses propres colonnes.
 - **Une seule table `Structures`** pour les équipes, services ou établissements : `Nom`, `Sigle`, `Type`, `Parent` (structure de rattachement).
 - **Aucun outil ne supprime ni ne renomme** une table ou une colonne qu'il n'a pas créée.
+- **Seul ou relié** : chaque outil fonctionne seul. Quand les tables d'un autre outil sont présentes dans le document, il propose des liens facultatifs (colonnes `…_fiche` calculées par Grist, passerelles d'un outil à l'autre) ; rien n'est ajouté sans un clic d'un propriétaire, et retirer un lien ne perd aucune donnée.
 - **Les autres tables portent des noms propres à chaque outil**, pour éviter les collisions (par exemple `Actions` pour grist-projet, `Actions_reunion` pour grist-reunion). Les réglages sont rangés dans la description d'une colonne technique propre à l'outil (`Config_…`).
 - **Identifier la personne connectée** : un widget ne connaît pas l'adresse de la personne connectée. Les colonnes « créé par » utilisent une formule `user.Email` calculée à la création. Seul un outil qui doit relier la personne connectée à sa fiche crée la table `Comptes`.
 

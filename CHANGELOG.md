@@ -2,6 +2,9 @@
 
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
+## 2026-12-02 (passerelles entre outils)
+- README : limites mises à jour (le pré-remplissage par l'adresse existe ; score et jauge par option non disponibles) ; principe « seul ou relié » dans les données partagées.
+
 ## 2026-12-01 (import JSON)
 - Correction : l'import d'une configuration JSON ne créait pas les colonnes absentes de la table, et l'éditeur affichait « Enregistré » alors que les réponses n'auraient pas été gardées. Les colonnes manquantes (questions, précision de « Autre », lignes de tableau) sont maintenant listées à l'import puis créées à l'enregistrement, sous le nom du JSON, avec leur type et leurs choix.
 - Une question qui pointe vers une colonne absente n'est plus enregistrée en silence : message d'erreur, statut « Non enregistré ».
