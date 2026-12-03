@@ -82,6 +82,19 @@ with sync_playwright() as p:
     pg.get_by_role('button', name='Envoyer').click(); pg.wait_for_timeout(300)
     verifier('clôture en cours de saisie : rien n\'est envoyé, message affiché', not pg.evaluate('window.ENVOYES').__len__() and "n'a pas été envoyée" in pg.locator('body').inner_text())
     verifier('clôture en cours de saisie : rien n\'est envoyé', pg.evaluate("""() => { const p = QuestionnaireRendu.periodeReponse({fin: '2020-01-01'}, new Date()); return !!p && p.titre === 'Ce questionnaire est clos'; }"""))
+    # Filtre par l'adresse : ?filtre_<Colonne>=1,2 limite la liste d'une question de référence
+    cfil = {'titre': 'Vote', 'etapes': [{'id': 'e1', 'titre': 'E', 'elements': [
+        q('p', colonne='Proposition', libelle='Proposition', type='Ref:Propositions', affichage='radio')]}]}
+    chfil = {'Proposition': {'type': 'Ref:Propositions', 'refValues': [[1, 'Idée A'], [2, 'Idée B'], [3, 'Idée C'], [4, 'Idée D']]}}
+    pg.goto(base + '?filtre_Proposition=2,4')
+    pg.evaluate('([c, ch]) => monterTest(c, ch)', [cfil, chfil])
+    verifier('filtre : seules les propositions listées sont proposées', pg.get_by_label('Idée B').count() == 1 and pg.get_by_label('Idée D').count() == 1 and pg.get_by_label('Idée A').count() == 0 and pg.get_by_label('Idée C').count() == 0)
+    pg.goto(base + '?filtre_Proposition=99')
+    pg.evaluate('([c, ch]) => monterTest(c, ch)', [cfil, chfil])
+    verifier('filtre sans correspondance : la liste reste entière', pg.get_by_label('Idée A').count() == 1 and pg.get_by_label('Idée C').count() == 1)
+    pg.goto(base + '?filtre_Proposition=1,2&pre_Proposition=2')
+    pg.evaluate('([c, ch]) => monterTest(c, ch)', [cfil, chfil])
+    verifier('filtre et préremplissage ensemble', pg.get_by_label('Idée B').is_checked() and pg.get_by_label('Idée C').count() == 0)
     verifier('aucune erreur JavaScript', not erreurs)
     if erreurs: print(erreurs)
     b.close()

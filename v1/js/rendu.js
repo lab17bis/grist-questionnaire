@@ -312,6 +312,18 @@
     } catch (e) { return null; }
   }
 
+  function valeurFiltre(colonne) {
+    if (!colonne) { return null; }
+    try {
+      var params = new URLSearchParams(location.search);
+      var h = location.hash.indexOf("?") >= 0 ? location.hash.slice(location.hash.indexOf("?") + 1) : "";
+      var f = params.get("filtre_" + colonne);
+      if (f === null) { f = new URLSearchParams(h).get("filtre_" + colonne); }
+      if (f === null || f === "") { return null; }
+      return String(f).slice(0, 5000).split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+    } catch (e) { return null; }
+  }
+
   function construireQuestion(el, champ, options, compteur) {
     var pre = valeurPreremplie(el.colonne);
     if (pre !== null) { el = Object.assign({}, el, { defaut: pre }); }
@@ -324,6 +336,13 @@
     var avecAutre = !!el.autre && (fam === "choix" || fam === "choix_multiple");
     var choix = (champ.choix || el.choix || []).filter(function (c) { return !(avecAutre && c === LIB_AUTRE); });
     var refValues = champ.refValues || [];
+    // Filtre par l'adresse : ?filtre_<Colonne>=1,2,3 limite la liste d'une question de référence à ces numéros de ligne
+    // (par exemple les propositions d'une seule consultation). Sans filtre ou sans correspondance, la liste reste entière.
+    var filtre = valeurFiltre(el.colonne);
+    if (filtre && (fam === "ref" || fam === "ref_multiple")) {
+      var gardees = refValues.filter(function (r) { return filtre.indexOf(String(r[0])) >= 0; });
+      if (gardees.length) { refValues = gardees; }
+    }
     var bornes = ((fam === "choix_multiple" || fam === "ref_multiple") && affichage !== "classement") ? bornesChoix(el) : null;
     if (el.aleatoire) { choix = M.melanger(choix); refValues = M.melanger(refValues); }
     var champAutre = null;

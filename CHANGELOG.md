@@ -2,6 +2,9 @@
 
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
+## 2026-12-03 (filtre des listes par l'adresse)
+- Question de référence : `?filtre_<Colonne>=1,2,3` limite la liste aux lignes de ces numéros (les propositions d'une seule consultation, par exemple). Sans le paramètre, rien ne change.
+
 ## 2026-12-03 (statistiques de visite)
 - Exemple `exemples/autodiagnostic-score.json` (score sur 10, une question conditionnelle) ; le document de démonstration contient cet autodiagnostic, publié et connecté.
 - Correction : le formulaire public restait sur « Chargement du questionnaire… » (empreinte de sécurité de la page non mise à jour après l'ajout du compteur, entre 13 h 04 et 13 h 30 le 3 décembre). Nouveau test `tests/test_csp.py`.
