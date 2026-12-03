@@ -2,6 +2,9 @@
 
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
+## 2026-12-03 (formulaire Grist créé depuis l'éditeur)
+- Onglet Publication : le bouton *Créer et publier le formulaire Grist* crée le formulaire sur la table du questionnaire (champs du questionnaire et colonne de configuration), le publie, puis demande de coller son lien une seule fois (Grist ne le donne pas aux widgets). La marche à la main reste disponible. Un formulaire déjà présent est complété, jamais recréé.
+
 ## 2026-12-03 (filtre des listes par l'adresse)
 - Question de référence : `?filtre_<Colonne>=1,2,3` limite la liste aux lignes de ces numéros (les propositions d'une seule consultation, par exemple). Sans le paramètre, rien ne change.
 

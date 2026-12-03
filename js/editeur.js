@@ -833,11 +833,15 @@
     var lien = lienPublic();
     var html = "<div class=\"ed-panneau ed-textes\">";
     html += "<h2 class=\"fr-h5\">1. Publier le formulaire Grist (une seule fois)</h2>" +
-      "<ol class=\"fr-text--sm\">" +
+      "<p class=\"fr-text--sm\">Un clic crée le formulaire Grist sur la table « " + esc(E.tableId) + " » (champs du questionnaire) et le publie. Il reste à copier son lien, une seule fois.</p>" +
+      "<button type=\"button\" class=\"fr-btn fr-btn--sm fr-btn--secondary\" data-action=\"creer-formulaire\">Créer et publier le formulaire Grist</button>" +
+      "<div id=\"creation-formulaire\" class=\"fr-mt-1w fr-text--sm\" aria-live=\"polite\"></div>" +
+      "<details class=\"fr-mt-2w\"><summary class=\"fr-text--sm\">Ou le faire à la main dans Grist</summary><ol class=\"fr-text--sm\">" +
       "<li>Dans Grist : <strong>Ajouter</strong> › <strong>Ajouter une page</strong> › <strong>Formulaire</strong>, sur la table « " + esc(E.tableId) + " ».</li>" +
       "<li>Cliquez sur <strong>Publier</strong>, puis sur <strong>Partager</strong>, et copiez le lien.</li>" +
       "<li>Ne diffusez pas ce lien Grist : il ne connaît pas la logique conditionnelle. Diffusez le lien DSFR (point 3).</li>" +
-      "</ol>";
+      "</ol></details>" +
+      "<p class=\"fr-text--sm\">Ne diffusez pas le lien Grist du formulaire : il ne connaît pas la logique conditionnelle. Diffusez le lien DSFR (point 3).</p>";
     html += "<h2 class=\"fr-h5 ed-section-titre\">2. Connecter le formulaire publié</h2>";
     html += "<div class=\"fr-input-group\"><label class=\"fr-label\" for=\"lien-grist\">Lien du formulaire Grist publié" +
       "<span class=\"fr-hint-text\">Exemple : https://grist.numerique.gouv.fr/o/organisation/forms/…/7</span></label>" +
@@ -862,6 +866,62 @@
     html += "</div>";
     $("#vue").innerHTML = html;
     if (lien) { signalerChampsAbsents(); }
+  }
+
+  // Crée (ou complète) le formulaire Grist publié sur la table du questionnaire : champs du questionnaire, partage public.
+  function idHasard() { return Math.random().toString(36).slice(2, 10); }
+  async function creerFormulaireGrist() {
+    var zone = $("#creation-formulaire");
+    function dire(t) { if (zone) { zone.textContent = t; } }
+    try {
+      dire("Création du formulaire…");
+      var G = grist.docApi;
+      var lg = async function (t) { return colonnesEnLignes(await G.fetchTable(t)); };
+      var sections = await lg("_grist_Views_section");
+      var form = sections.filter(function (x) { return x.tableRef === E.tableRef && x.parentKey === "form"; })[0];
+      var vueId, secId, neuf = !form;
+      if (form) { vueId = form.parentId; secId = form.id; }
+      else {
+        var v = (await G.applyUserActions([["CreateViewSection", E.tableRef, 0, "form", null, null]])).retValues[0];
+        vueId = v.viewRef; secId = v.sectionRef;
+        await G.applyUserActions([["UpdateRecord", "_grist_Views", vueId, { name: "Formulaire : " + (E.config.titre || E.tableId) }]]);
+      }
+      var cols = await lg("_grist_Tables_column");
+      var utilisees = colonnesUtilisees();
+      var voulues = cols.filter(function (c) {
+        if (c.parentId !== E.tableRef) { return false; }
+        if (c.colId === M.NOM_COLONNE_CONFIG) { return true; }
+        if (colonnesCompagnes()[c.colId]) { return true; }
+        return !!utilisees[c.colId] && !c.isFormula;
+      });
+      var champs = (await lg("_grist_Views_section_field")).filter(function (f) { return f.parentId === secId; });
+      var presentes = {}; champs.forEach(function (f) { presentes[f.colRef] = true; });
+      var ajouts = voulues.filter(function (c) { return !presentes[c.id]; });
+      if (neuf) { champs.forEach(function (f) { if (!voulues.some(function (c) { return c.id === f.colRef; })) { ajouts.push({ retirer: f.id }); } }); }
+      var acts = [];
+      ajouts.forEach(function (c, k) {
+        if (c.retirer) { acts.push(["RemoveRecord", "_grist_Views_section_field", c.retirer]); }
+        else { acts.push(["AddRecord", "_grist_Views_section_field", null, { parentId: secId, colRef: c.id, parentPos: 100 + k }]); }
+      });
+      if (acts.length) { await G.applyUserActions(acts); }
+      if (neuf) {
+        champs = (await lg("_grist_Views_section_field")).filter(function (f) { return f.parentId === secId; });
+        var feuilles = champs.map(function (f) { return { id: idHasard(), type: "Field", leaf: f.id }; });
+        await G.applyUserActions([["UpdateRecord", "_grist_Views_section", secId, { layoutSpec: JSON.stringify({ id: idHasard(), type: "Layout", children: [
+          { id: idHasard(), type: "Paragraph", text: "# **" + (E.config.titre || "Formulaire") + "**", alignment: "center" },
+          { id: idHasard(), type: "Paragraph", text: "Formulaire technique : diffusez plutôt le lien du questionnaire DSFR.", alignment: "center" },
+          { id: idHasard(), type: "Section", children: feuilles },
+          { id: idHasard(), type: "Submit" }] }) }]]);
+      }
+      var page = (await lg("_grist_Pages")).filter(function (p) { return p.viewRef === vueId; })[0];
+      var partage = page && page.shareRef ? (await lg("_grist_Shares")).filter(function (x) { return x.id === page.shareRef; })[0] : null;
+      if (!partage) {
+        var lienId = (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2);
+        var sid = (await G.applyUserActions([["AddRecord", "_grist_Shares", null, { linkId: lienId, options: JSON.stringify({ publish: true }) }]])).retValues[0];
+        await G.applyUserActions([["UpdateRecord", "_grist_Pages", page.id, { shareRef: sid }], ["UpdateRecord", "_grist_Views_section", secId, { shareOptions: JSON.stringify({ form: true, publish: true }) }]]);
+      }
+      dire(neuf ? "Formulaire créé et publié. Dans Grist, ouvrez sa page, cliquez sur Partager puis Copier le lien, et collez le lien au point 2." : "Formulaire mis à jour. Son lien est inchangé.");
+    } catch (e) { dire("Création impossible : " + ((e && e.message) || e) + " (réservé aux propriétaires du document)."); }
   }
 
   // Colonnes du questionnaire qui ne font pas partie du formulaire Grist publié : leurs réponses seraient perdues.
@@ -1250,6 +1310,7 @@
         break;
       case "enregistrer": return;
       case "connecter": connecter(); return;
+      case "creer-formulaire": creerFormulaireGrist(); return;
       case "copier":
         var champ = document.getElementById(b.getAttribute("data-cible"));
         champ.select();

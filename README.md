@@ -51,7 +51,7 @@ Usages possibles : inscription à un événement, demande d'accompagnement, appe
 1. **Ajouter l'éditeur** : dans un document Grist, même vide, ajoutez une page *Personnalisé* sur la table qui recevra les réponses, avec l'adresse `https://lab17bis.github.io/grist-questionnaire/v1/editeur.html`, et accordez l'**accès complet**.
 2. **Démarrer** : l'éditeur prépare un questionnaire à partir des colonnes de la table, ou propose *Partir du questionnaire d'exemple* (inscription à un atelier, avec une condition). Les colonnes nécessaires sont créées pour vous.
 3. **Construire** le questionnaire dans l'éditeur, puis cliquer sur *Enregistrer*.
-4. **Publier le formulaire Grist** de la même table (une seule fois) et copier son lien de partage.
+4. **Publier le formulaire Grist** de la même table (une seule fois) : bouton *Créer et publier le formulaire Grist* de l'onglet *Publication* (ou à la main dans Grist), puis copier son lien de partage (*Partager › Copier le lien* ; Grist ne le donne pas aux widgets).
 5. **Diffuser** : dans l'onglet *Publication* de l'éditeur, collez ce lien et cliquez sur *Vérifier et connecter*. L'éditeur donne le lien DSFR à diffuser :
    `https://lab17bis.github.io/grist-questionnaire/v1/formulaire.html?grist=<lien du formulaire publié>`
 
