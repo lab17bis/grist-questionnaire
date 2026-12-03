@@ -77,7 +77,7 @@ Les réglages sont enregistrés en JSON dans la **description de la colonne `Con
 
 - **L'utiliser tel quel** : pointez vos documents Grist vers les adresses ci-dessus. Aucune installation n'est nécessaire.
 - **L'héberger chez vous** : copiez le dépôt (*Fork*), activez GitHub Pages ou déposez les fichiers sur n'importe quel serveur web statique. Aucune compilation n'est nécessaire.
-- **Réutiliser un questionnaire** : exportez ses réglages en JSON (*Réglages*, sous-onglet *Export et import*), puis importez-les dans un autre document. `exemples/inscription-atelier.json` en donne un exemple.
+- **Réutiliser un questionnaire** : exportez ses réglages en JSON (*Réglages*, sous-onglet *Export et import*), puis importez-les dans un autre document. `exemples/inscription-atelier.json` en donne un exemple, et `exemples/autodiagnostic-score.json` un autodiagnostic avec score (points par réponse, une question conditionnelle).
 - **Modifier le code** :
 
 | Fichier | Rôle |

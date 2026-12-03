@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "titre": "Autodiagnostic : le fonctionnement de votre équipe",
+  "introduction": "Cinq questions pour faire le point sur l'organisation de votre équipe. Votre score s'affiche à la fin : c'est un repère pour en discuter, pas une note.",
+  "page": {
+    "marque": "République\nfrançaise",
+    "titre": "Nom du service",
+    "sousTitre": "",
+    "boutons": [],
+    "pied": {
+      "accessibilite": "non conforme"
+    }
+  },
+  "envoi": {
+    "bouton": "Envoyer",
+    "titreConfirmation": "Merci pour vos réponses",
+    "messageConfirmation": "Vos réponses ont bien été enregistrées.",
+    "autreReponse": true
+  },
+  "mentionObligatoire": "asterisque",
+  "mentionsDonnees": "",
+  "score": {
+    "actif": true,
+    "colonne": "Score",
+    "afficher": true,
+    "message": "Votre score : {score} sur {max}. Ce n'est pas une note : comparez vos réponses en équipe pour repérer ce qui mérite d'être clarifié."
+  },
+  "etapes": [
+    {
+      "id": "e1",
+      "titre": "Votre équipe",
+      "description": "",
+      "condition": null,
+      "elements": [
+        {
+          "id": "q1",
+          "genre": "question",
+          "colonne": "Equipe",
+          "type": "Text",
+          "libelle": "Nom de l'équipe ou du service",
+          "aide": "Facultatif",
+          "obligatoire": false,
+          "affichage": "court"
+        },
+        {
+          "id": "q2",
+          "genre": "question",
+          "colonne": "Roles",
+          "type": "Choice",
+          "libelle": "Les rôles de chacun sont-ils clairs ?",
+          "aide": "",
+          "obligatoire": true,
+          "affichage": "radio",
+          "choix": [
+            "Oui, pour tout le monde",
+            "En partie",
+            "Non"
+          ],
+          "points": {
+            "Oui, pour tout le monde": 2,
+            "En partie": 1,
+            "Non": 0
+          }
+        },
+        {
+          "id": "q3",
+          "genre": "question",
+          "colonne": "Ordre_du_jour",
+          "type": "Choice",
+          "libelle": "Vos réunions ont-elles un ordre du jour partagé à l'avance ?",
+          "aide": "",
+          "obligatoire": true,
+          "affichage": "radio",
+          "choix": [
+            "À chaque réunion",
+            "Parfois",
+            "Rarement"
+          ],
+          "points": {
+            "À chaque réunion": 2,
+            "Parfois": 1,
+            "Rarement": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "titre": "Décisions et outils",
+      "description": "",
+      "condition": null,
+      "elements": [
+        {
+          "id": "q4",
+          "genre": "question",
+          "colonne": "Decisions",
+          "type": "Choice",
+          "libelle": "Les décisions prises en réunion sont-elles notées ?",
+          "aide": "",
+          "obligatoire": true,
+          "affichage": "radio",
+          "choix": [
+            "Oui, et elles sont suivies",
+            "Oui, sans suivi",
+            "Non"
+          ],
+          "points": {
+            "Oui, et elles sont suivies": 2,
+            "Oui, sans suivi": 1,
+            "Non": 0
+          }
+        },
+        {
+          "id": "q5",
+          "genre": "question",
+          "colonne": "Outils",
+          "type": "ChoiceList",
+          "libelle": "Quels outils partagés utilisez-vous ?",
+          "aide": "Plusieurs réponses possibles.",
+          "obligatoire": false,
+          "affichage": "cases",
+          "choix": [
+            "Agenda partagé",
+            "Espace documentaire commun",
+            "Tableau de suivi des actions",
+            "Messagerie d'équipe"
+          ],
+          "points": {
+            "Agenda partagé": 1,
+            "Espace documentaire commun": 1,
+            "Tableau de suivi des actions": 1,
+            "Messagerie d'équipe": 1
+          }
+        },
+        {
+          "id": "q6",
+          "genre": "question",
+          "colonne": "Commentaire",
+          "type": "Text",
+          "libelle": "Qu'est-ce qui manque le plus pour clarifier les rôles ?",
+          "aide": "",
+          "obligatoire": false,
+          "affichage": "long",
+          "condition": {
+            "mode": "toutes",
+            "regles": [
+              {
+                "element": "q2",
+                "operateur": "parmi",
+                "valeur": [
+                  "Non",
+                  "En partie"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
