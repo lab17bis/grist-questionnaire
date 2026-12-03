@@ -671,6 +671,18 @@
       if (fam === "ref" || fam === "ref_multiple") {
         html += "<p class=\"fr-text--sm\">Les choix proviennent de la table liée dans Grist.</p>";
       }
+      if (E.config.score && E.config.score.actif) {
+        if ((fam === "choix" || fam === "choix_multiple") && affiche !== "classement" || fam === "booleen") {
+          var cles = fam === "booleen" ? ["Oui", "Non"] : choixAffiches(obj);
+          var pts = obj.points || {};
+          html += champTexte("pointsTexte", "Points par réponse (score)", cles.map(function (c) { return c + " : " + (pts[c] === undefined ? "" : pts[c]); }).join("\n"), {
+            multiligne: true, lignes: Math.min(8, Math.max(2, cles.length)),
+            aide: "Un choix par ligne, suivi de « : » et du nombre de points (négatif possible). Laissez vide pour 0." + (fam === "booleen" ? " « Oui » vaut pour la case cochée." : "")
+          });
+        } else if (fam === "nombre" && affiche === "echelle") {
+          html += champCase("compterNote", "Compter la note dans le score", !!obj.compterNote, "La note choisie s'ajoute au score ; le maximum est la note la plus haute.");
+        }
+      }
     }
     var etapeActuelle = etapeDeLElement(obj.id);
     html += champSelect("_etape", "Étape", etapeActuelle ? etapeActuelle.id : "", E.config.etapes.map(function (e, i) {
@@ -716,6 +728,15 @@
     html += champTexte("c.envoi.titreConfirmation", "Titre du message de confirmation", c.envoi.titreConfirmation || "");
     html += champTexte("c.envoi.messageConfirmation", "Message de confirmation", c.envoi.messageConfirmation || "", { multiligne: true });
     html += champCase("c.envoi.autreReponse", "Proposer d'envoyer une autre réponse", !!c.envoi.autreReponse);
+    c.score = c.score || {};
+    html += "<h2 class=\"fr-h5 ed-section-titre\">Score</h2>";
+    html += "<p class=\"fr-text--sm\">Facultatif, pour un quiz ou un autodiagnostic : des points par réponse (réglés question par question), additionnés à l'envoi pour les questions affichées.</p>";
+    html += champCase("c.score.actif", "Calculer un score", !!c.score.actif);
+    if (c.score.actif) {
+      html += champTexte("c.score.colonne", "Colonne qui reçoit le score", c.score.colonne || "Score", { aide: "Colonne numérique de la table des réponses, créée à l'enregistrement si elle n'existe pas." });
+      html += champCase("c.score.afficher", "Montrer le score à la personne après l'envoi", !!c.score.afficher);
+      html += champTexte("c.score.message", "Message du score", c.score.message || "Votre score : {score} sur {max}.", { aide: "{score} et {max} sont remplacés par les valeurs calculées." });
+    }
     c.ouverture = c.ouverture || {};
     html += "<h2 class=\"fr-h5 ed-section-titre\">Période de réponse</h2>";
     html += "<p class=\"fr-text--sm\">Facultatif. Avant l'ouverture ou après la clôture, la page n'affiche qu'un message et n'envoie rien. Ce contrôle se fait dans le navigateur : il guide les personnes, il n'empêche pas un envoi fabriqué à la main. Pour une limite stricte, dépubliez le formulaire Grist à la clôture (ou utilisez un outil qui contrôle les dates dans Grist, comme grist-consultation).</p>";
@@ -1044,6 +1065,14 @@
         if (ch.length) { el.choix = ch; } else { delete el.choix; }
       });
 
+      // 3b. Colonne du score, créée si elle manque.
+      var sc = E.config.score;
+      if (sc && sc.actif && sc.colonne && !colonne(sc.colonne)) {
+        var resS = await grist.docApi.applyUserActions([["AddColumn", E.tableId, sanitizerColId(sc.colonne), { type: "Numeric", label: sc.colonne }]]);
+        sc.colonne = resS.retValues[0].colId;
+        await chargerMeta();
+      }
+
       // 4. Écrire la configuration dans la description de la colonne technique.
       migrerPage(E.config);
       E.config.version = M.VERSION;
@@ -1339,6 +1368,10 @@
 
     if (prop.indexOf("c.") === 0) {
       definir(E.config, prop.slice(2), valeur);
+      if (prop === "c.score.actif") {
+        if (valeur && !E.config.score.colonne) { E.config.score.colonne = "Score"; }
+        if (finale) { afficherTextes(); }
+      }
       marquerModifie(true);
       return;
     }
@@ -1370,6 +1403,15 @@
         return { libelle: t, colonne: null };
       });
       o.lignes = nouvelles;
+    } else if (prop === "pointsTexte") {
+      var pts = {};
+      valeur.split("\n").forEach(function (ligne) {
+        var i = ligne.lastIndexOf(":");
+        if (i < 0) { return; }
+        var k = ligne.slice(0, i).trim(), n = ligne.slice(i + 1).trim().replace(",", ".");
+        if (k && n !== "" && !isNaN(Number(n))) { pts[k] = Number(n); }
+      });
+      if (Object.keys(pts).length) { o.points = pts; } else { delete o.points; }
     } else if (prop === "colonnesTexte") {
       o.colonnesChoix = valeur.split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
     } else if (["min", "max", "longueurMax", "choixMin", "choixMax"].indexOf(prop) >= 0) {

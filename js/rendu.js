@@ -1016,8 +1016,20 @@
           if (precision) { champsGrist[q.element.colonneAutre] = precision; }
         }
       });
+      var sc = scoreCourant();
+      if (sc && config.score.colonne) { champsGrist[config.score.colonne] = sc.score; }
       return { champs: champsGrist, fichiers: fichiers };
     }
+
+    // Score (Réglages › Textes) : calculé sur les questions affichées, envoyé dans sa colonne, montré si demandé.
+    function scoreCourant() {
+      if (!config.score || !config.score.actif) { return null; }
+      var v = {};
+      Object.keys(questions).forEach(function (id) { if (questions[id].famille !== "matrice") { v[id] = questions[id].lire(); } });
+      var s = M.calculerScore(config, v, visibilite.elements);
+      return s.questions ? s : null;
+    }
+    var scoreEnvoye = null;
 
     function afficherSucces() {
       var env = config.envoi || {};
@@ -1029,6 +1041,10 @@
           env.messageConfirmation ? h("div", { html: formater(env.messageConfirmation) }) : h("p", { text: "Merci pour votre participation." })
         ])
       ];
+      if (scoreEnvoye && config.score.afficher) {
+        var msg = (config.score.message || "Votre score : {score} sur {max}.").replace(/\{score\}/g, String(scoreEnvoye.score).replace(".", ",")).replace(/\{max\}/g, String(scoreEnvoye.max).replace(".", ","));
+        enfants.push(h("div", { class: "fr-callout fr-mb-4w qd-score" }, [h("p", { class: "fr-callout__text", html: formater(msg) })]));
+      }
       if (env.autreReponse) {
         enfants.push(h("button", {
           type: "button", class: "fr-btn fr-btn--secondary", text: "Envoyer une autre réponse",
@@ -1078,6 +1094,7 @@
       boutonSuivant.textContent = "Envoi en cours…";
       try {
         await options.envoyer(donnees.champs, donnees.fichiers);
+        scoreEnvoye = scoreCourant();
         afficherSucces();
       } catch (e) {
         envoiEnCours = false;

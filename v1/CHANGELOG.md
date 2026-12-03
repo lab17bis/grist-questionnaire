@@ -2,6 +2,12 @@
 
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
+## 2026-12-03 (score)
+- Score facultatif, pour un quiz ou un autodiagnostic (*Réglages › Textes › Score*) : des points par réponse pour les questions de choix unique, de choix multiples et oui / non (négatifs et décimales acceptés), et la note d'une échelle si on coche « Compter la note dans le score ». Seules les questions affichées comptent. Le score est envoyé dans une colonne numérique (créée à l'enregistrement si elle manque) et peut être montré à la personne après l'envoi (« Votre score : {score} sur {max}. »). Sans réglage, rien ne change.
+
+## 2026-12-02 (passerelles entre outils)
+- README : limites mises à jour (le pré-remplissage par l'adresse existe ; score et jauge par option non disponibles) ; principe « seul ou relié » dans les données partagées.
+
 ## 2026-12-01 (import JSON)
 - Correction : l'import d'une configuration JSON ne créait pas les colonnes absentes de la table, et l'éditeur affichait « Enregistré » alors que les réponses n'auraient pas été gardées. Les colonnes manquantes (questions, précision de « Autre », lignes de tableau) sont maintenant listées à l'import puis créées à l'enregistrement, sous le nom du JSON, avec leur type et leurs choix.
 - Une question qui pointe vers une colonne absente n'est plus enregistrée en silence : message d'erreur, statut « Non enregistré ».

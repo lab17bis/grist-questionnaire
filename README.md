@@ -23,6 +23,7 @@ Usages possibles : inscription à un événement, demande d'accompagnement, appe
   - Conditions en cascade : une question masquée compte comme vide.
   - Une étape masquée est sautée, et les réponses aux questions masquées ne sont pas envoyées.
 - **Plusieurs étapes**, avec l'indicateur d'étapes du DSFR.
+- **Score** (facultatif), pour un quiz ou un autodiagnostic : des points par réponse, additionnés pour les questions affichées, enregistrés dans une colonne de la table et, si on le souhaite, montrés à la personne après l'envoi.
 - **Notes sur une échelle** réglable (de 1 à 5, de 0 à 10…), avec le sens des notes extrêmes, pour les enquêtes de satisfaction.
 - **Types de réponse** : texte court ou long, adresse électronique, téléphone, adresse web (lien), nombre, note sur une échelle, date, heure, date et heure, choix unique, choix multiples, oui / non, case d'accord, références vers une autre table.
 - **Options de réponse** (toutes facultatives, réglées question par question) :
@@ -63,7 +64,7 @@ Le modèle [`modele/modele-grist-questionnaire.grist`](modele/modele-grist-quest
 | Onglet de l'éditeur | Ce qu'on y règle |
 | --- | --- |
 | Réglages › Questions | Étapes, questions (à partir des colonnes existantes ou de nouvelles colonnes), blocs de texte, tableaux de choix, médias, options de réponse, conditions d'affichage, déplacement par glisser-déposer |
-| Réglages › Textes | Titre, introduction, bouton d'envoi, message de confirmation, mentions sur les données |
+| Réglages › Textes | Titre, introduction, bouton d'envoi, message de confirmation, score, période de réponse, mentions sur les données |
 | Réglages › Export et import | Configuration en JSON, à copier ou à reprendre dans un autre document (aucune réponse) |
 | En-tête et pied | Logo, bloc-marque, titre, sous-titre, boutons, pied de page, mention d'accessibilité |
 | Aperçu | Le questionnaire tel qu'il s'affichera, conditions comprises |
@@ -114,7 +115,7 @@ Personne qui répond ──> page DSFR (ce dépôt, GitHub Pages)
 - Pas de dépôt de fichiers : Grist refuse l'enregistrement d'un fichier déposé par une personne anonyme (vérifié le 26 novembre 2026 sur grist.numerique.gouv.fr : « Cannot access attachment »). L'éditeur ne propose donc pas ce type de question et signale une question fichier déjà présente. Pour récupérer un document, demandez son adresse (réponse de type lien).
 - Le minimum de choix ne s'applique qu'aux questions renseignées : pour exiger une réponse, cochez aussi « Réponse obligatoire ».
 - Renommer une ligne de tableau garde sa colonne ; la supprimer du questionnaire conserve la colonne et ses données dans Grist.
-- Pas encore de calculs, de score, ni de redirection selon les réponses (un score se calcule dans Grist, par une colonne formule de la table des réponses). Pas de jauge par option : le formulaire public ne lit pas les réponses déjà reçues. Le pré-remplissage par l'adresse existe (`?pre_<Colonne>=`, voir plus haut).
+- Pas de calculs libres ni de redirection selon les réponses (un calcul plus complexe que le score se fait dans Grist, par une colonne formule de la table des réponses). Le score est calculé dans le navigateur : il ne sert pas de contrôle (une réponse fabriquée à la main peut porter n'importe quel score). Pas de jauge par option : le lien du formulaire publié permet seulement d'ajouter une réponse, pas de lire celles déjà reçues. Pour des inscriptions avec places et liste d'attente, [espace-evenement](https://github.com/lab17bis/espace-evenement) les calcule dans Grist. Le pré-remplissage par l'adresse existe (`?pre_<Colonne>=`, voir plus haut).
 - Aucun audit RGAA n'a été mené.
 
 ## Version stable et version en cours

@@ -371,6 +371,38 @@
     }
   }
 
+  // Score : chaque réponse de choix (unique, multiple, oui / non) peut valoir des points (element.points = {choix: nombre}),
+  // une note sur une échelle peut compter pour sa valeur (element.compterNote). Seules les questions affichées comptent.
+  // valeurs : {idElement: réponse} (texte, liste, booléen ou nombre) ; visibles : {idElement: true/false}.
+  function calculerScore(config, valeurs, visibles) {
+    var score = 0, max = 0, n = 0;
+    elementsOrdonnes(config).forEach(function (o) {
+      var el = o.element;
+      if (el.genre !== "question" || (visibles && visibles[el.id] === false)) { return; }
+      var fam = famille(el.type), aff = el.affichage || affichageParDefaut(fam, el.type), v = valeurs[el.id];
+      if (fam === "nombre" && aff === "echelle" && el.compterNote) {
+        n++; max += el.max === undefined || el.max === "" ? 5 : Number(el.max);
+        if (!estVide(v) && !isNaN(Number(v))) { score += Number(v); }
+        return;
+      }
+      if (!el.points || (fam !== "choix" && fam !== "choix_multiple" && fam !== "booleen")) { return; }
+      var pts = Object.keys(el.points).map(function (k) { return Number(el.points[k]) || 0; });
+      if (!pts.length) { return; }
+      n++;
+      if (fam === "choix_multiple") {
+        var pos = pts.filter(function (p) { return p > 0; }).sort(function (a, b) { return b - a; });
+        if (el.choixMax) { pos = pos.slice(0, Number(el.choixMax)); }
+        max += pos.reduce(function (a, b) { return a + b; }, 0);
+        enListe(v).forEach(function (k) { score += Number(el.points[k]) || 0; });
+        return;
+      }
+      max += Math.max(0, Math.max.apply(null, pts));
+      var cle = fam === "booleen" ? (v === true ? "Oui" : v === false ? "Non" : null) : v;
+      if (cle !== null && cle !== undefined && el.points[cle] !== undefined) { score += Number(el.points[cle]) || 0; }
+    });
+    return { score: Math.round(score * 100) / 100, max: Math.round(max * 100) / 100, questions: n };
+  }
+
   global.QuestionnaireMoteur = {
     NOM_COLONNE_CONFIG: NOM_COLONNE_CONFIG,
     VERSION: VERSION,
@@ -390,6 +422,7 @@
     evaluerRegle: evaluerRegle,
     evaluerCondition: evaluerCondition,
     calculerVisibilite: calculerVisibilite,
+    calculerScore: calculerScore,
     verifierConfig: verifierConfig,
     nouvelId: nouvelId,
     analyserLienGrist: analyserLienGrist

@@ -2,6 +2,9 @@
 
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
+## 2026-12-03 (score)
+- Score facultatif, pour un quiz ou un autodiagnostic (*Réglages › Textes › Score*) : des points par réponse pour les questions de choix unique, de choix multiples et oui / non (négatifs et décimales acceptés), et la note d'une échelle si on coche « Compter la note dans le score ». Seules les questions affichées comptent. Le score est envoyé dans une colonne numérique (créée à l'enregistrement si elle manque) et peut être montré à la personne après l'envoi (« Votre score : {score} sur {max}. »). Sans réglage, rien ne change.
+
 ## 2026-12-02 (passerelles entre outils)
 - README : limites mises à jour (le pré-remplissage par l'adresse existe ; score et jauge par option non disponibles) ; principe « seul ou relié » dans les données partagées.
 
