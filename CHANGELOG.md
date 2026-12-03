@@ -3,19 +3,20 @@
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
 ## 2026-12-03 (formulaire Grist créé depuis l'éditeur)
+- Exemple de score renommé `exemples/questionnaire-avec-score.json` (intitulé neutre, sans mention d’« autodiagnostic ») ; le mot est aussi retiré des textes du widget. L’ancien fichier reste dans `v1/`.
 - Onglet Publication : le bouton *Créer et publier le formulaire Grist* crée le formulaire sur la table du questionnaire (champs du questionnaire et colonne de configuration), le publie, puis demande de coller son lien une seule fois (Grist ne le donne pas aux widgets). La marche à la main reste disponible. Un formulaire déjà présent est complété, jamais recréé.
 
 ## 2026-12-03 (filtre des listes par l'adresse)
 - Question de référence : `?filtre_<Colonne>=1,2,3` limite la liste aux lignes de ces numéros (les propositions d'une seule consultation, par exemple). Sans le paramètre, rien ne change.
 
 ## 2026-12-03 (statistiques de visite)
-- Exemple `exemples/autodiagnostic-score.json` (score sur 10, une question conditionnelle) ; le document de démonstration contient cet autodiagnostic, publié et connecté.
+- Exemple `exemples/questionnaire-avec-score.json` (score sur 10, une question conditionnelle) ; le document de démonstration contient ce questionnaire, publié et connecté.
 - Correction : le formulaire public restait sur « Chargement du questionnaire… » (empreinte de sécurité de la page non mise à jour après l'ajout du compteur, entre 13 h 04 et 13 h 30 le 3 décembre). Nouveau test `tests/test_csp.py`.
 - Onglet *Statistiques* dans l'éditeur : visites des pages du document (pages publiques et vues dans Grist) par jour ou par mois, par heure et par page. Compteur commun à tous les widgets (`commun/visites.js`) : une table `Visites` et un formulaire publié (droit d'ajout seul), créés d'un clic ; rien qui identifie une personne (ni adresse, ni cookie) ; robots déclarés, navigateurs pilotés et pages restées moins de 3 secondes sans action non comptés. Facultatif : sans mise en route, rien ne change. Le formulaire technique créé porte un titre explicite (« Compteur de visites », à ne pas remplir).
 - Le lien du compteur de visites est copié dans la configuration à l'enregistrement : la page publique du questionnaire compte ses visites.
 
 ## 2026-12-03 (score)
-- Score facultatif, pour un quiz ou un autodiagnostic (*Réglages › Textes › Score*) : des points par réponse pour les questions de choix unique, de choix multiples et oui / non (négatifs et décimales acceptés), et la note d'une échelle si on coche « Compter la note dans le score ». Seules les questions affichées comptent. Le score est envoyé dans une colonne numérique (créée à l'enregistrement si elle manque) et peut être montré à la personne après l'envoi (« Votre score : {score} sur {max}. »). Sans réglage, rien ne change.
+- Score facultatif, pour un quiz ou une évaluation (*Réglages › Textes › Score*) : des points par réponse pour les questions de choix unique, de choix multiples et oui / non (négatifs et décimales acceptés), et la note d'une échelle si on coche « Compter la note dans le score ». Seules les questions affichées comptent. Le score est envoyé dans une colonne numérique (créée à l'enregistrement si elle manque) et peut être montré à la personne après l'envoi (« Votre score : {score} sur {max}. »). Sans réglage, rien ne change.
 
 ## 2026-12-02 (passerelles entre outils)
 - README : limites mises à jour (le pré-remplissage par l'adresse existe ; score et jauge par option non disponibles) ; principe « seul ou relié » dans les données partagées.

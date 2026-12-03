@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "titre": "Autodiagnostic : le fonctionnement de votre équipe",
-  "introduction": "Cinq questions pour faire le point sur l'organisation de votre équipe. Votre score s'affiche à la fin : c'est un repère pour en discuter, pas une note.",
+  "titre": "Exemple de questionnaire avec score",
+  "introduction": "Cinq questions pour illustrer le score : chaque réponse rapporte des points, et le total s'affiche à la fin. C'est un repère, pas une note.",
   "page": {
     "marque": "République\nfrançaise",
     "titre": "Nom du service",
@@ -23,7 +23,7 @@
     "actif": true,
     "colonne": "Score",
     "afficher": true,
-    "message": "Votre score : {score} sur {max}. Ce n'est pas une note : comparez vos réponses en équipe pour repérer ce qui mérite d'être clarifié."
+    "message": "Votre score : {score} sur {max}."
   },
   "etapes": [
     {

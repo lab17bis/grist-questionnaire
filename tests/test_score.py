@@ -7,7 +7,7 @@ def verifier(nom, cond):
     global ok, ko
     print(('OK   ' if cond else 'ÉCHEC ') + nom); ok += bool(cond); ko += (not cond)
 q = lambda id, **kw: dict({'id': id, 'genre': 'question'}, **kw)
-config = {'titre': 'Autodiagnostic', 'score': {'actif': True, 'colonne': 'Score', 'afficher': True, 'message': 'Vous avez {score} points sur {max}.'},
+config = {'titre': 'Quiz', 'score': {'actif': True, 'colonne': 'Score', 'afficher': True, 'message': 'Vous avez {score} points sur {max}.'},
           'etapes': [{'id': 'e1', 'titre': 'E', 'elements': [
     q('a', colonne='Accueil', libelle='Un accueil est prévu', type='Choice', choix=['Oui', 'En partie', 'Non'], points={'Oui': 2, 'En partie': 1, 'Non': 0}),
     q('b', colonne='Outils', libelle='Outils utilisés', type='ChoiceList', choix=['Agenda', 'Messagerie', 'Aucun'], points={'Agenda': 1, 'Messagerie': 1, 'Aucun': -1}),

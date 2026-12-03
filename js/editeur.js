@@ -730,7 +730,7 @@
     html += champCase("c.envoi.autreReponse", "Proposer d'envoyer une autre réponse", !!c.envoi.autreReponse);
     c.score = c.score || {};
     html += "<h2 class=\"fr-h5 ed-section-titre\">Score</h2>";
-    html += "<p class=\"fr-text--sm\">Facultatif, pour un quiz ou un autodiagnostic : des points par réponse (réglés question par question), additionnés à l'envoi pour les questions affichées.</p>";
+    html += "<p class=\"fr-text--sm\">Facultatif, pour un quiz ou une évaluation : des points par réponse (réglés question par question), additionnés à l'envoi pour les questions affichées.</p>";
     html += champCase("c.score.actif", "Calculer un score", !!c.score.actif);
     if (c.score.actif) {
       html += champTexte("c.score.colonne", "Colonne qui reçoit le score", c.score.colonne || "Score", { aide: "Colonne numérique de la table des réponses, créée à l'enregistrement si elle n'existe pas." });

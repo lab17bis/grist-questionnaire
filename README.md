@@ -23,7 +23,7 @@ Usages possibles : inscription à un événement, demande d'accompagnement, appe
   - Conditions en cascade : une question masquée compte comme vide.
   - Une étape masquée est sautée, et les réponses aux questions masquées ne sont pas envoyées.
 - **Plusieurs étapes**, avec l'indicateur d'étapes du DSFR.
-- **Score** (facultatif), pour un quiz ou un autodiagnostic : des points par réponse, additionnés pour les questions affichées, enregistrés dans une colonne de la table et, si on le souhaite, montrés à la personne après l'envoi.
+- **Score** (facultatif), pour un quiz ou une évaluation : des points par réponse, additionnés pour les questions affichées, enregistrés dans une colonne de la table et, si on le souhaite, montrés à la personne après l'envoi.
 - **Notes sur une échelle** réglable (de 1 à 5, de 0 à 10…), avec le sens des notes extrêmes, pour les enquêtes de satisfaction.
 - **Types de réponse** : texte court ou long, adresse électronique, téléphone, adresse web (lien), nombre, note sur une échelle, date, heure, date et heure, choix unique, choix multiples, oui / non, case d'accord, références vers une autre table.
 - **Options de réponse** (toutes facultatives, réglées question par question) :
@@ -77,7 +77,7 @@ Les réglages sont enregistrés en JSON dans la **description de la colonne `Con
 
 - **L'utiliser tel quel** : pointez vos documents Grist vers les adresses ci-dessus. Aucune installation n'est nécessaire.
 - **L'héberger chez vous** : copiez le dépôt (*Fork*), activez GitHub Pages ou déposez les fichiers sur n'importe quel serveur web statique. Aucune compilation n'est nécessaire.
-- **Réutiliser un questionnaire** : exportez ses réglages en JSON (*Réglages*, sous-onglet *Export et import*), puis importez-les dans un autre document. `exemples/inscription-atelier.json` en donne un exemple, et `exemples/autodiagnostic-score.json` un autodiagnostic avec score (points par réponse, une question conditionnelle).
+- **Réutiliser un questionnaire** : exportez ses réglages en JSON (*Réglages*, sous-onglet *Export et import*), puis importez-les dans un autre document. `exemples/inscription-atelier.json` en donne un exemple, et `exemples/questionnaire-avec-score.json` un questionnaire avec score (points par réponse, une question conditionnelle).
 - **Modifier le code** :
 
 | Fichier | Rôle |
