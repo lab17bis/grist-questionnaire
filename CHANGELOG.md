@@ -2,6 +2,10 @@
 
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
+## 2026-12-03 (statistiques de visite)
+- Onglet *Statistiques* dans l'éditeur : visites des pages du document (pages publiques et vues dans Grist) par jour ou par mois, par heure et par page. Compteur commun à tous les widgets (`commun/visites.js`) : une table `Visites` et un formulaire publié (droit d'ajout seul), créés d'un clic ; rien qui identifie une personne (ni adresse, ni cookie) ; robots déclarés, navigateurs pilotés et pages restées moins de 3 secondes sans action non comptés. Facultatif : sans mise en route, rien ne change.
+- Le lien du compteur de visites est copié dans la configuration à l'enregistrement : la page publique du questionnaire compte ses visites.
+
 ## 2026-12-03 (score)
 - Score facultatif, pour un quiz ou un autodiagnostic (*Réglages › Textes › Score*) : des points par réponse pour les questions de choix unique, de choix multiples et oui / non (négatifs et décimales acceptés), et la note d'une échelle si on coche « Compter la note dans le score ». Seules les questions affichées comptent. Le score est envoyé dans une colonne numérique (créée à l'enregistrement si elle manque) et peut être montré à la personne après l'envoi (« Votre score : {score} sur {max}. »). Sans réglage, rien ne change.
 

@@ -30,7 +30,7 @@
   var BARRE = BL ? BL.creer(document.body, {
     nom: "Widget questionnaire", idEtat: "etat", idEnregistrer: "enregistrer", actif: E.vue,
     onglets: [{ id: "reglages", libelle: "Réglages", sous: [{ id: "questions", libelle: "Questions" }, { id: "textes", libelle: "Textes" }, { id: "json", libelle: "Export et import" }] },
-      { id: "page", libelle: "En-tête et pied" }, { id: "apercu", libelle: "Aperçu" }, { id: "publication", libelle: "Publication" }],
+      { id: "page", libelle: "En-tête et pied" }, { id: "apercu", libelle: "Aperçu" }, { id: "publication", libelle: "Publication" }].concat(window.VisitesLab ? [{ id: "statistiques", libelle: "Statistiques" }] : []),
     surChoix: function (i) { E.vue = i; afficher(); }
   }) : null;
   function blocMode() { /* pas de page d'usage ici : la page des personnes est le formulaire public */ }
@@ -1073,6 +1073,13 @@
         await chargerMeta();
       }
 
+      // 3c. Compteur de visites du document (table Visites) : le formulaire public n'a pas accès au document,
+      //     le lien du compteur voyage donc avec la configuration du questionnaire.
+      if (window.VisitesLab) {
+        var rv = await window.VisitesLab.lireReglages();
+        if (rv && rv.lien) { E.config.visites = { lien: rv.lien }; } else { delete E.config.visites; }
+      }
+
       // 4. Écrire la configuration dans la description de la colonne technique.
       migrerPage(E.config);
       E.config.version = M.VERSION;
@@ -1513,6 +1520,7 @@
     else if (E.vue === "json") { afficherJson(); }
     else if (E.vue === "page") { afficherPage(); }
     else if (E.vue === "apercu") { afficherApercu(); }
+    else if (E.vue === "statistiques" && window.VisitesLab) { window.VisitesLab.monterStatistiques($("#vue"), { outil: "grist-questionnaire" }); }
     else { afficherPublication(); }
   }
 

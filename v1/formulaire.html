@@ -34,6 +34,7 @@
 
   <script src="js/page-dsfr.js?v=3"></script>
   <script src="js/moteur.js?v=7"></script>
+  <script src="commun/visites.js?v=1" data-auto="false"></script>
   <script src="js/rendu.js?v=10"></script>
   <script>
   (function () {
@@ -137,6 +138,9 @@
 
       appliquerEntete(config);
       document.title = config.titre || form.formTitle || "Questionnaire";
+      if (window.VisitesLab && config.visites && config.visites.lien) {
+        window.VisitesLab.demarrer({ lien: config.visites.lien, outil: "grist-questionnaire", page: config.titre || form.formTitle || "Questionnaire" });
+      }
 
       R.monter(zone, {
         config: config,

@@ -69,6 +69,7 @@ Le modèle [`modele/modele-grist-questionnaire.grist`](modele/modele-grist-quest
 | En-tête et pied | Logo, bloc-marque, titre, sous-titre, boutons, pied de page, mention d'accessibilité |
 | Aperçu | Le questionnaire tel qu'il s'affichera, conditions comprises |
 | Publication | Connexion au formulaire publié, lien à diffuser, code d'intégration |
+| Statistiques | Visites des pages du document : par jour, par heure, par page (voir « Statistiques de visite ») |
 
 Les réglages sont enregistrés en JSON dans la **description de la colonne `Config_questionnaire`** de la table. Ne supprimez pas cette colonne.
 
@@ -107,6 +108,17 @@ Personne qui répond ──> page DSFR (ce dépôt, GitHub Pages)
 - Les questions, les conditions et les textes sont **publics** : n'y mettez rien de confidentiel.
 - Une question liée à une autre table (référence) rend la liste de cette table lisible.
 - La logique conditionnelle et les champs obligatoires s'appliquent **dans le navigateur**. Ils guident la saisie, sans contrôle côté serveur. La protection contre les envois automatisés se limite à un champ piège.
+
+## Statistiques de visite
+
+L'onglet *Statistiques* de l'éditeur compte les affichages des pages du document : pages publiques et vues dans Grist. Il donne le nombre de visites par jour (ou par mois), les heures les plus fréquentées, le détail par page, et permet de filtrer par page et par type d'affichage.
+
+- **Mise en route, une fois par document** : *Créer le compteur de visites* ajoute une table `Visites` (moment, outil, page, contexte) et une page « Formulaire des visites », publiée ; il reste à copier le lien de ce formulaire (bouton *Copier le lien* de la page) et à le coller dans l'onglet. Tous les widgets du document partagent ensuite ce compteur.
+- **Rien d'identifiant** : ni adresse IP, ni cookie, ni identifiant, rien n'est gardé dans le navigateur. Le moment de la visite est posé par Grist à l'arrivée de la ligne. Chaque affichage passe par le formulaire publié (droit d'ajout seul) : il n'apparaît pas dans l'historique d'annulation des personnes connectées, et une personne en lecture seule est comptée.
+- **Ce qui n'est pas compté** : les robots qui se déclarent, les navigateurs pilotés par un programme, les pages jamais affichées à l'écran (onglet en arrière-plan, préchargement) et celles restées moins de 3 secondes sans aucune action. Une page compte une fois par chargement ; une personne qui revient trois fois compte trois fois.
+- **Réglages** : compter ou non les vues dans Grist ; effacer les visites de plus de 13 mois.
+- **Questionnaire publié** : la page publique n'a pas accès au document ; enregistrez le questionnaire une fois après la mise en route du compteur, pour que son lien voyage avec la configuration.
+- C'est un indicateur, pas une mesure exacte : un robot qui imite un navigateur peut être compté, et une ligne peut être ajoutée à la main par le lien du formulaire. Le code est commun à tous les widgets (`commun/visites.js`).
 
 ## Limites
 
