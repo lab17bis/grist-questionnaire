@@ -280,13 +280,17 @@
     (config.etapes || []).forEach(function (etape) {
       var etapeVisible = evaluerCondition(etape.condition, resultat.valeurs);
       resultat.etapes[etape.id] = etapeVisible;
+      var auMoinsUn = false;
       (etape.elements || []).forEach(function (el) {
         var visible = etapeVisible && evaluerCondition(el.condition, resultat.valeurs);
         resultat.elements[el.id] = visible;
+        if (visible) { auMoinsUn = true; }
         if (el.genre === "question") {
           resultat.valeurs[el.id] = visible ? valeursSaisies[el.id] : null;
         }
       });
+      // Une étape dont tous les éléments sont masqués serait vide : on la saute.
+      if (etapeVisible && (etape.elements || []).length && !auMoinsUn) { resultat.etapes[etape.id] = false; }
     });
     return resultat;
   }
