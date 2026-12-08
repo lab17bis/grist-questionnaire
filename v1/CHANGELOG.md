@@ -2,6 +2,10 @@
 
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
+## 2026-12-08 (colonnes vides, exemple complet)
+- Correction : une colonne ajoutée sans formule (ce que Grist crée à l'ajout d'une colonne, y compris par *Nouvelle colonne* dans l'éditeur) est une colonne « vide » pour Grist. L'éditeur la traitait comme une formule et l'écartait du formulaire publié : champs et listes liées manquants. Elle est désormais traitée comme une colonne de données ; les nouvelles colonnes sont créées comme telles. Les documents déjà en service en profitent sans rien changer. Nouveau test `tests/test_colonnes_vides.py`.
+- Nouvel exemple `exemples/questionnaire-demo-complet.json` : tous les types de blocs, de médias et de questions, avec étape et éléments conditionnels (médias de démonstration dans `exemples/media/`), et `tests/test_demo_complet.py` qui vérifie chaque champ.
+
 ## 2026-12-08 (étapes masquées signalées, configuration illisible signalée)
 - Dernière étape visible : quand d'autres étapes existent après elle mais sont masquées par leurs conditions, la page affiche « Les étapes qui ne correspondent pas à vos réponses ne sont pas affichées. » au-dessus du bouton d'envoi. Réglable dans Textes › Envoi (case *Prévenir quand des étapes sont masquées par leurs conditions*, activée par défaut). Sans étape masquée, rien ne change.
 - Configuration illisible (JSON invalide ou sans étapes) : la page affiche un avertissement au lieu de basculer sans rien dire sur un formulaire simplifié. Une table jamais configurée reste sans avertissement.

@@ -83,6 +83,10 @@
 
   function $(sel, racine) { return (racine || document).querySelector(sel); }
 
+  // Colonne calculée par une vraie formule. Une colonne vide (isFormula sans formule) est une colonne de données
+  // qui attend sa première valeur : c'est ce que Grist crée quand on ajoute une colonne sans formule.
+  function estFormule(c) { return !!c.isFormula && String(c.formula || "").trim() !== ""; }
+
   function colonnesEnLignes(t) {
     var lignes = [];
     var cles = Object.keys(t);
@@ -268,7 +272,7 @@
   /* ---------- Chargement ---------- */
 
   function configParDefaut() {
-    var elements = E.colonnes.filter(function (c) { return !c.isFormula && !estFichier(c); }).map(function (c) {
+    var elements = E.colonnes.filter(function (c) { return !estFormule(c) && !estFichier(c); }).map(function (c) {
       return {
         id: M.nouvelId("q"), genre: "question", colonne: c.colId,
         libelle: c.label || c.colId, aide: c.description || "", obligatoire: false,
@@ -367,7 +371,7 @@
 
   function htmlStructure() {
     var utilisees = colonnesUtilisees();
-    var libres = E.colonnes.filter(function (c) { return !utilisees[c.colId] && !c.isFormula && !estFichier(c); });
+    var libres = E.colonnes.filter(function (c) { return !utilisees[c.colId] && !estFormule(c) && !estFichier(c); });
     var html = "";
     E.config.etapes.forEach(function (etape, i) {
       var choisie = E.selection && E.selection.type === "etape" && E.selection.id === etape.id;
@@ -893,7 +897,7 @@
         if (c.parentId !== E.tableRef) { return false; }
         if (c.colId === M.NOM_COLONNE_CONFIG) { return true; }
         if (colonnesCompagnes()[c.colId]) { return true; }
-        return !!utilisees[c.colId] && !c.isFormula;
+        return !!utilisees[c.colId] && !estFormule(c);
       });
       var champs = (await lg("_grist_Views_section_field")).filter(function (f) { return f.parentId === secId; });
       var presentes = {}; champs.forEach(function (f) { presentes[f.colRef] = true; });
@@ -935,7 +939,7 @@
       var presentes = {};
       champs.forEach(function (f) { presentes[f.colRef] = true; });
       var utilisees = colonnesUtilisees();
-      var absents = E.toutesColonnes.filter(function (c) { return utilisees[c.colId] && !c.isFormula && !presentes[c.id]; });
+      var absents = E.toutesColonnes.filter(function (c) { return utilisees[c.colId] && !estFormule(c) && !presentes[c.id]; });
       var zone = $("#controles");
       if (absents.length && zone && E.vue === "publication") {
         zone.innerHTML = "<div class=\"fr-alert fr-alert--warning fr-alert--sm\"><p>" + absents.length + " colonne(s) du questionnaire ne sont pas dans le formulaire Grist publié, leurs réponses ne seraient pas gardées : " +
@@ -1003,7 +1007,7 @@
         if (presentes[c.id]) { return false; }
         if (c.colId === M.NOM_COLONNE_CONFIG) { return true; }
         if (colonnesCompagnes()[c.colId]) { return true; }
-        return !!utilisees[c.colId] && !c.isFormula;
+        return !!utilisees[c.colId] && !estFormule(c);
       });
       if (aAjouter.length) {
         await grist.docApi.applyUserActions(aAjouter.map(function (c, k) {
@@ -1050,7 +1054,7 @@
       var nouvelles = toutesQuestions().map(function (o) { return o.element; }).filter(function (el) { return el.aCreer; });
       if (nouvelles.length) {
         var res = await grist.docApi.applyUserActions(nouvelles.map(function (el) {
-          var info = { type: el.aCreer.type, label: el.libelle || "Question" };
+          var info = { type: el.aCreer.type, label: el.libelle || "Question", isFormula: false };
           if (el.choix && el.choix.length) {
             var lesChoix = el.choix.slice();
             var libAutre = el.libelleAutre || M.LIBELLE_AUTRE;
@@ -1081,10 +1085,10 @@
         var resC = await grist.docApi.applyUserActions(compagnes.map(function (c) {
           if (c.el) {
             var nomQ = c.el.libelle || "Question";
-            return ["AddColumn", E.tableId, sanitizerColId(nomQ + " precision"), { type: "Text", label: nomQ + " (précision)" }];
+            return ["AddColumn", E.tableId, sanitizerColId(nomQ + " precision"), { type: "Text", label: nomQ + " (précision)", isFormula: false }];
           }
           var nomM = (c.m.libelle || "Tableau") + " - " + c.l.libelle;
-          return ["AddColumn", E.tableId, sanitizerColId(nomM), { type: "Choice", label: nomM, widgetOptions: JSON.stringify({ choices: c.m.colonnesChoix || [] }) }];
+          return ["AddColumn", E.tableId, sanitizerColId(nomM), { type: "Choice", label: nomM, isFormula: false, widgetOptions: JSON.stringify({ choices: c.m.colonnesChoix || [] }) }];
         }));
         compagnes.forEach(function (c, i) {
           if (c.el) { c.el.colonneAutre = resC.retValues[i].colId; } else { c.l.colonne = resC.retValues[i].colId; }
@@ -1129,7 +1133,7 @@
       // 3b. Colonne du score, créée si elle manque.
       var sc = E.config.score;
       if (sc && sc.actif && sc.colonne && !colonne(sc.colonne)) {
-        var resS = await grist.docApi.applyUserActions([["AddColumn", E.tableId, sanitizerColId(sc.colonne), { type: "Numeric", label: sc.colonne }]]);
+        var resS = await grist.docApi.applyUserActions([["AddColumn", E.tableId, sanitizerColId(sc.colonne), { type: "Numeric", label: sc.colonne, isFormula: false }]]);
         sc.colonne = resS.retValues[0].colId;
         await chargerMeta();
       }
