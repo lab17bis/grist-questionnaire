@@ -15,7 +15,8 @@
 
 .qd-element[hidden],
 .qd-etape[hidden],
-.qd-actions li[hidden] {
+.qd-actions li[hidden],
+.qd-indice-etapes[hidden] {
   display: none !important;
 }
 

@@ -15,6 +15,7 @@ ch={'Q1':{'type':'Text'},'Q2':{'type':'Text'},'Q3':{'type':'Text'}}
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.environ.get('CHROME') or None,args=['--no-sandbox']); pg=b.new_page()
     pg.goto(f'http://localhost:{os.environ.get("PORT",8790)}/tests/rendu.html')
+    pg.add_style_tag(content='.fr-hint-text{display:block}')  # comme le DSFR, qui annule l'attribut hidden
     for indice,att in [(None,True),(False,False)]:
         pg.evaluate('([c,h])=>monterTest(c,h)',[cfg(indice),ch])
         vis=lambda: pg.locator('.qd-indice-etapes').is_visible()
