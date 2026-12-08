@@ -1,0 +1,532 @@
+{
+ "version": 1,
+ "titre": "Démonstration de tous les champs",
+ "introduction": "Ce questionnaire montre **tous les types de questions, de blocs et de conditions** du widget. Les réponses envoyées sont fictives et peuvent être effacées.",
+ "page": {
+  "marque": "République\nfrançaise",
+  "titre": "Démonstration",
+  "sousTitre": "Tous les champs du widget",
+  "boutons": [],
+  "pied": {
+   "accessibilite": "non conforme"
+  }
+ },
+ "envoi": {
+  "bouton": "Envoyer",
+  "titreConfirmation": "Merci pour vos réponses",
+  "messageConfirmation": "Vos réponses ont bien été enregistrées.",
+  "autreReponse": true
+ },
+ "mentionObligatoire": "asterisque",
+ "mentionsDonnees": "Démonstration : ne saisissez aucune information personnelle.",
+ "etapes": [
+  {
+   "id": "e1",
+   "titre": "Textes et médias",
+   "description": "Les blocs de texte et les médias : aucun ne crée de colonne.",
+   "elements": [
+    {
+     "id": "b1",
+     "genre": "texte",
+     "style": "paragraphe",
+     "titre": "Paragraphe",
+     "texte": "Un **paragraphe** simple. Le gras et les [liens](https://www.systeme-de-design.gouv.fr) sont acceptés.\n\nUne ligne vide sépare deux paragraphes."
+    },
+    {
+     "id": "b2",
+     "genre": "texte",
+     "style": "encadre",
+     "titre": "Encadré",
+     "texte": "Un encadré met en avant une information importante."
+    },
+    {
+     "id": "b3",
+     "genre": "texte",
+     "style": "information",
+     "titre": "Message d’information",
+     "texte": "Un message d’information, sur fond bleu."
+    },
+    {
+     "id": "b4",
+     "genre": "texte",
+     "style": "intertitre",
+     "titre": "Un intertitre",
+     "texte": ""
+    },
+    {
+     "id": "m1",
+     "genre": "media",
+     "type": "image",
+     "adresse": "https://lab17bis.github.io/grist-questionnaire/exemples/media/image-demo.svg",
+     "titre": "Image avec légende",
+     "description": "Trois barres de hauteurs croissantes"
+    },
+    {
+     "id": "m2",
+     "genre": "media",
+     "type": "audio",
+     "adresse": "https://lab17bis.github.io/grist-questionnaire/exemples/media/son-demo.mp3",
+     "titre": "Son de deux secondes",
+     "transcription": "Un son continu de deux secondes, sans parole."
+    },
+    {
+     "id": "m3",
+     "genre": "media",
+     "type": "video",
+     "adresse": "https://lab17bis.github.io/grist-questionnaire/exemples/media/video-demo.mp4",
+     "titre": "Vidéo de deux secondes",
+     "transcription": "Un écran bleu uni de deux secondes, avec un son continu, sans parole."
+    },
+    {
+     "id": "m4",
+     "genre": "media",
+     "type": "pdf",
+     "adresse": "https://lab17bis.github.io/grist-questionnaire/exemples/media/document-demo.pdf",
+     "titre": "Document PDF",
+     "affichagePdf": "integre"
+    }
+   ]
+  },
+  {
+   "id": "e2",
+   "titre": "Réponses en texte",
+   "description": "",
+   "elements": [
+    {
+     "id": "q_court",
+     "genre": "question",
+     "colonne": "Texte_court",
+     "type": "Text",
+     "libelle": "Texte court",
+     "aide": "Réponse obligatoire, 40 caractères au plus.",
+     "obligatoire": true,
+     "affichage": "court",
+     "longueurMax": 40,
+     "indication": "Exemple : un prénom"
+    },
+    {
+     "id": "q_long",
+     "genre": "question",
+     "colonne": "Texte_long",
+     "type": "Text",
+     "libelle": "Texte long",
+     "aide": "Plusieurs lignes.",
+     "obligatoire": false,
+     "affichage": "long",
+     "lignes": 5
+    },
+    {
+     "id": "q_mail",
+     "genre": "question",
+     "colonne": "Courriel",
+     "type": "Text",
+     "libelle": "Adresse électronique",
+     "aide": "Format vérifié.",
+     "obligatoire": false,
+     "affichage": "courriel"
+    },
+    {
+     "id": "q_tel",
+     "genre": "question",
+     "colonne": "Telephone",
+     "type": "Text",
+     "libelle": "Numéro de téléphone",
+     "aide": "",
+     "obligatoire": false,
+     "affichage": "telephone"
+    },
+    {
+     "id": "q_lien",
+     "genre": "question",
+     "colonne": "Lien",
+     "type": "Text",
+     "libelle": "Adresse web",
+     "aide": "Adresse complète, par exemple https://exemple.fr.",
+     "obligatoire": false,
+     "affichage": "lien"
+    },
+    {
+     "id": "q_heure",
+     "genre": "question",
+     "colonne": "Heure",
+     "type": "Text",
+     "libelle": "Heure",
+     "aide": "",
+     "obligatoire": false,
+     "affichage": "heure"
+    }
+   ]
+  },
+  {
+   "id": "e3",
+   "titre": "Nombres et dates",
+   "description": "",
+   "elements": [
+    {
+     "id": "q_nombre",
+     "genre": "question",
+     "colonne": "Nombre",
+     "type": "Numeric",
+     "libelle": "Nombre entre 0 et 100",
+     "aide": "Bornes vérifiées.",
+     "obligatoire": false,
+     "affichage": "nombre",
+     "min": 0,
+     "max": 100,
+     "defaut": 10
+    },
+    {
+     "id": "q_echelle",
+     "genre": "question",
+     "colonne": "Note",
+     "type": "Int",
+     "libelle": "Note sur une échelle",
+     "aide": "De 1 à 5, avec libellés.",
+     "obligatoire": false,
+     "affichage": "echelle",
+     "min": 1,
+     "max": 5,
+     "libelleMin": "Pas du tout",
+     "libelleCentre": "Moyen",
+     "libelleMax": "Tout à fait"
+    },
+    {
+     "id": "q_date",
+     "genre": "question",
+     "colonne": "Date",
+     "type": "Date",
+     "libelle": "Date",
+     "aide": "",
+     "obligatoire": false,
+     "affichage": "date"
+    },
+    {
+     "id": "q_datetime",
+     "genre": "question",
+     "colonne": "Date_et_heure",
+     "type": "DateTime:Europe/Paris",
+     "libelle": "Date et heure",
+     "aide": "",
+     "obligatoire": false,
+     "affichage": "datetime"
+    }
+   ]
+  },
+  {
+   "id": "e4",
+   "titre": "Choix",
+   "description": "",
+   "elements": [
+    {
+     "id": "q_radio",
+     "genre": "question",
+     "colonne": "Choix_radio",
+     "type": "Choice",
+     "libelle": "Choix unique, boutons radio",
+     "aide": "Réponse par défaut : Deuxième.",
+     "obligatoire": true,
+     "affichage": "radio",
+     "choix": [
+      "Premier",
+      "Deuxième",
+      "Troisième"
+     ],
+     "defaut": "Deuxième"
+    },
+    {
+     "id": "q_liste",
+     "genre": "question",
+     "colonne": "Choix_liste",
+     "type": "Choice",
+     "libelle": "Choix unique, liste déroulante",
+     "aide": "",
+     "obligatoire": false,
+     "affichage": "liste",
+     "choix": [
+      "Rouge",
+      "Vert",
+      "Bleu"
+     ]
+    },
+    {
+     "id": "q_autre",
+     "genre": "question",
+     "colonne": "Choix_avec_autre",
+     "type": "Choice",
+     "libelle": "Choix avec « Autre » et ordre aléatoire",
+     "aide": "Les choix changent d’ordre à chaque affichage, « Autre » ouvre un champ.",
+     "obligatoire": false,
+     "affichage": "radio",
+     "choix": [
+      "Vélo",
+      "Train",
+      "Voiture",
+      "Autre"
+     ],
+     "autre": true,
+     "colonneAutre": "Choix_avec_autre_precision",
+     "aleatoire": true
+    },
+    {
+     "id": "q_cases",
+     "genre": "question",
+     "colonne": "Choix_multiples",
+     "type": "ChoiceList",
+     "libelle": "Choix multiples, 1 à 2 choix",
+     "aide": "« Aucun » décoche les autres.",
+     "obligatoire": false,
+     "affichage": "cases",
+     "choix": [
+      "Lecture",
+      "Sport",
+      "Musique",
+      "Aucun"
+     ],
+     "choixMin": 1,
+     "choixMax": 2,
+     "exclusif": "Aucun"
+    },
+    {
+     "id": "q_class",
+     "genre": "question",
+     "colonne": "Classement",
+     "type": "ChoiceList",
+     "libelle": "Classement par ordre",
+     "aide": "Déplacez les éléments.",
+     "obligatoire": false,
+     "affichage": "classement",
+     "choix": [
+      "Coût",
+      "Délai",
+      "Qualité"
+     ]
+    },
+    {
+     "id": "q_ouinon",
+     "genre": "question",
+     "colonne": "Oui_non",
+     "type": "Bool",
+     "libelle": "Boutons Oui / Non",
+     "aide": "",
+     "obligatoire": false,
+     "affichage": "ouinon"
+    },
+    {
+     "id": "q_case",
+     "genre": "question",
+     "colonne": "Case",
+     "type": "Bool",
+     "libelle": "Case à cocher",
+     "aide": "",
+     "obligatoire": false,
+     "affichage": "case",
+     "defaut": true
+    },
+    {
+     "id": "q_inter",
+     "genre": "question",
+     "colonne": "Interrupteur",
+     "type": "Bool",
+     "libelle": "Interrupteur",
+     "aide": "",
+     "obligatoire": false,
+     "affichage": "interrupteur"
+    }
+   ]
+  },
+  {
+   "id": "e5",
+   "titre": "Tableau et listes liées",
+   "description": "",
+   "elements": [
+    {
+     "id": "mat",
+     "genre": "matrice",
+     "libelle": "Tableau de choix",
+     "aide": "Une réponse par ligne.",
+     "obligatoire": false,
+     "lignes": [
+      {
+       "id": "l1",
+       "libelle": "Accueil",
+       "colonne": "Tableau_accueil"
+      },
+      {
+       "id": "l2",
+       "libelle": "Documentation",
+       "colonne": "Tableau_documentation"
+      }
+     ],
+     "colonnesChoix": [
+      "Pas d’accord",
+      "D’accord",
+      "Tout à fait d’accord"
+     ]
+    },
+    {
+     "id": "q_ref",
+     "genre": "question",
+     "colonne": "Theme",
+     "type": "Ref:Themes",
+     "libelle": "Thème (liste liée, déroulante)",
+     "aide": "",
+     "obligatoire": false,
+     "affichage": "liste"
+    },
+    {
+     "id": "q_refr",
+     "genre": "question",
+     "colonne": "Theme_radio",
+     "type": "Ref:Themes",
+     "libelle": "Thème (liste liée, boutons radio)",
+     "aide": "",
+     "obligatoire": false,
+     "affichage": "radio"
+    },
+    {
+     "id": "q_refl",
+     "genre": "question",
+     "colonne": "Themes_cases",
+     "type": "RefList:Themes",
+     "libelle": "Thèmes (cases à cocher)",
+     "aide": "",
+     "obligatoire": false,
+     "affichage": "cases"
+    },
+    {
+     "id": "q_refc",
+     "genre": "question",
+     "colonne": "Themes_classes",
+     "type": "RefList:Themes",
+     "libelle": "Thèmes (classement)",
+     "aide": "",
+     "obligatoire": false,
+     "affichage": "classement"
+    }
+   ]
+  },
+  {
+   "id": "e6",
+   "titre": "Conditions",
+   "description": "Les éléments et les étapes peuvent dépendre des réponses.",
+   "elements": [
+    {
+     "id": "q_cond",
+     "genre": "question",
+     "colonne": "Avis_detaille",
+     "type": "Bool",
+     "libelle": "Souhaitez-vous donner un avis détaillé ?",
+     "aide": "Répondez Oui pour afficher l’étape suivante.",
+     "obligatoire": false,
+     "affichage": "ouinon"
+    },
+    {
+     "id": "q_sup",
+     "genre": "question",
+     "colonne": "Valeur_sup",
+     "type": "Numeric",
+     "libelle": "Un nombre",
+     "aide": "Au-dessus de 50, un message apparaît.",
+     "obligatoire": false,
+     "affichage": "nombre"
+    },
+    {
+     "id": "b5",
+     "genre": "texte",
+     "style": "information",
+     "titre": "Nombre élevé",
+     "texte": "Ce message n’apparaît que si le nombre dépasse 50.",
+     "condition": {
+      "mode": "toutes",
+      "regles": [
+       {
+        "element": "q_sup",
+        "operateur": "sup",
+        "valeur": 50
+       }
+      ]
+     }
+    },
+    {
+     "id": "q_combi",
+     "genre": "question",
+     "colonne": "Precision_combinee",
+     "type": "Text",
+     "libelle": "Question visible si l’une de deux conditions est remplie",
+     "aide": "",
+     "obligatoire": false,
+     "affichage": "court",
+     "condition": {
+      "mode": "une",
+      "regles": [
+       {
+        "element": "q_cond",
+        "operateur": "vrai"
+       },
+       {
+        "element": "q_sup",
+        "operateur": "sup",
+        "valeur": 50
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "e7",
+   "titre": "Étape conditionnelle",
+   "description": "Cette étape n’apparaît que si vous avez répondu Oui à la question de l’étape précédente.",
+   "condition": {
+    "mode": "toutes",
+    "regles": [
+     {
+      "element": "q_cond",
+      "operateur": "vrai"
+     }
+    ]
+   },
+   "elements": [
+    {
+     "id": "q_avis",
+     "genre": "question",
+     "colonne": "Avis",
+     "type": "Text",
+     "libelle": "Votre avis détaillé",
+     "aide": "",
+     "obligatoire": true,
+     "affichage": "long",
+     "lignes": 6
+    }
+   ]
+  },
+  {
+   "id": "e8",
+   "titre": "Dernière étape",
+   "description": "",
+   "elements": [
+    {
+     "id": "q_pre",
+     "genre": "question",
+     "colonne": "Organisme",
+     "type": "Text",
+     "libelle": "Organisme (prérempli par l’adresse)",
+     "aide": "Ajoutez ?pre_Organisme=Exemple à l’adresse de la page : la valeur remplit la question.",
+     "obligatoire": false,
+     "affichage": "court",
+     "prerempli": "fige"
+    },
+    {
+     "id": "q_accord",
+     "genre": "question",
+     "colonne": "Accord",
+     "type": "Bool",
+     "libelle": "Je confirme mes réponses",
+     "aide": "",
+     "obligatoire": true,
+     "affichage": "case"
+    }
+   ]
+  }
+ ]
+}
