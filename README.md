@@ -21,6 +21,7 @@ Usages possibles : inscription à un événement, demande d'accompagnement, appe
   - Règles combinées par ET ou par OU.
   - Opérateurs adaptés au type de question : est / n'est pas, contient, supérieur / inférieur, avant / après, coché / non coché, renseigné / non renseigné.
   - Conditions en cascade : une question masquée compte comme vide.
+  - Indice automatique (désactivable) quand la dernière étape affichée n'est pas la dernière du questionnaire, pour ne pas faire croire à une fin prématurée.
   - Une étape masquée est sautée, et les réponses aux questions masquées ne sont pas envoyées.
 - **Plusieurs étapes**, avec l'indicateur d'étapes du DSFR.
 - **Score** (facultatif), pour un quiz ou une évaluation : des points par réponse, additionnés pour les questions affichées, enregistrés dans une colonne de la table et, si on le souhaite, montrés à la personne après l'envoi.

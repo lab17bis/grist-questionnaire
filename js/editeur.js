@@ -728,6 +728,7 @@
     html += champTexte("c.envoi.titreConfirmation", "Titre du message de confirmation", c.envoi.titreConfirmation || "");
     html += champTexte("c.envoi.messageConfirmation", "Message de confirmation", c.envoi.messageConfirmation || "", { multiligne: true });
     html += champCase("c.envoi.autreReponse", "Proposer d'envoyer une autre réponse", !!c.envoi.autreReponse);
+    html += champCase("c.envoi.indiceEtapes", "Prévenir quand des étapes sont masquées par leurs conditions", c.envoi.indiceEtapes !== false, "Affiche « Les étapes qui ne correspondent pas à vos réponses ne sont pas affichées. » au-dessus du bouton d'envoi, quand la dernière étape visible n'est pas la dernière du questionnaire.");
     c.score = c.score || {};
     html += "<h2 class=\"fr-h5 ed-section-titre\">Score</h2>";
     html += "<p class=\"fr-text--sm\">Facultatif, pour un quiz ou une évaluation : des points par réponse (réglés question par question), additionnés à l'envoi pour les questions affichées.</p>";

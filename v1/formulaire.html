@@ -2,7 +2,7 @@
 <html lang="fr" data-fr-scheme="light">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com 'sha256-lHYocD5HEnlBG1POqqPAujWnpLAEJrPH2oqiYUKFAoQ='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; font-src 'self' data: https://cdn.jsdelivr.net; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src 'self' https:; media-src 'self' https: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com 'sha256-QzqqOFxt2HqDAzgfFI5idmOe4VnaiXmEZlyCyJrrsss='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; font-src 'self' data: https://cdn.jsdelivr.net; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src 'self' https:; media-src 'self' https: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
   <meta name="robots" content="noindex">
   <title>Questionnaire</title>
@@ -35,7 +35,7 @@
   <script src="js/page-dsfr.js?v=3"></script>
   <script src="js/moteur.js?v=7"></script>
   <script src="commun/visites.js?v=2" data-auto="false"></script>
-  <script src="js/rendu.js?v=10"></script>
+  <script src="js/rendu.js?v=11"></script>
   <script>
   (function () {
     "use strict";
@@ -122,10 +122,11 @@
 
       var champs = {};
       var config = null;
+      var configIllisible = false;
       Object.keys(form.formFieldsById).forEach(function (k) {
         var f = form.formFieldsById[k];
         if (f.colId === M.NOM_COLONNE_CONFIG) {
-          try { config = JSON.parse(f.description || "null"); } catch (e) { config = null; }
+          try { config = JSON.parse(f.description || "null"); } catch (e) { config = null; configIllisible = !!(f.description || "").trim(); }
           return;
         }
         champs[f.colId] = {
@@ -134,6 +135,7 @@
           refValues: f.refValues || []
         };
       });
+      if (config && !config.etapes) { configIllisible = true; }
       if (!config || !config.etapes) { config = configParDefaut(form); }
 
       appliquerEntete(config);
@@ -164,6 +166,13 @@
           }));
         }
       });
+      if (configIllisible) {
+        if (window.console) { console.warn("grist-questionnaire : la configuration du questionnaire est illisible (JSON invalide ou sans étapes), formulaire simplifié affiché."); }
+        zone.insertBefore(R.h("div", { class: "fr-alert fr-alert--warning fr-mb-3w", role: "alert" }, [
+          R.h("h2", { class: "fr-alert__title", text: "Questionnaire simplifié" }),
+          R.h("p", { text: "La configuration de ce questionnaire n'a pas pu être lue : il s'affiche sans étapes ni conditions. Prévenez la personne qui vous a transmis ce lien avant de répondre." })
+        ]), zone.firstChild);
+      }
     }
 
     demarrer();

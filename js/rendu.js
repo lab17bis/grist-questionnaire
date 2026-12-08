@@ -889,6 +889,9 @@
       h("li", {}, [boutonPrecedent]),
       h("li", {}, [boutonSuivant])
     ]);
+    var indiceEtapes = h("p", { class: "fr-hint-text qd-indice-etapes", text: "Les étapes qui ne correspondent pas à vos réponses ne sont pas affichées." });
+    indiceEtapes.setAttribute("hidden", "");
+    formulaire.appendChild(indiceEtapes);
     formulaire.appendChild(actions);
 
     var mentions = config.mentionsDonnees ? h("div", { class: "fr-text--xs qd-mentions-donnees", html: formater(config.mentionsDonnees) }) : null;
@@ -963,7 +966,16 @@
       boutonPrecedent.parentNode.hidden = index <= 0;
       var derniere = index === total - 1;
       boutonSuivant.textContent = derniere ? (config.envoi && config.envoi.bouton || "Envoyer") : "Suivant";
-      
+
+      // Indice : à la dernière étape visible, signaler que d'autres étapes existent mais sont masquées
+      // par leurs conditions (réglable : config.envoi.indiceEtapes = false pour le retirer).
+      var masqueesApres = false;
+      if (derniere && etape && !(config.envoi && config.envoi.indiceEtapes === false)) {
+        var posCourante = etapes.findIndex(function (e) { return e.id === etape.id; });
+        masqueesApres = etapes.some(function (e, i) { return i > posCourante && !visibilite.etapes[e.id]; });
+      }
+      if (masqueesApres) { indiceEtapes.removeAttribute("hidden"); } else { indiceEtapes.setAttribute("hidden", ""); }
+
       if (options.titrePage && etape) {
         document.title = (total > 1 ? (etape.titre || "Étape " + (index + 1)) + " – Étape " + (index + 1) + " sur " + total + " – " : "") +
           (config.titre || "Questionnaire");

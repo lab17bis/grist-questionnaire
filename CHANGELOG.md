@@ -2,6 +2,11 @@
 
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
+## 2026-12-08 (étapes masquées signalées, configuration illisible signalée)
+- Dernière étape visible : quand d'autres étapes existent après elle mais sont masquées par leurs conditions, la page affiche « Les étapes qui ne correspondent pas à vos réponses ne sont pas affichées. » au-dessus du bouton d'envoi. Réglable dans Textes › Envoi (case *Prévenir quand des étapes sont masquées par leurs conditions*, activée par défaut). Sans étape masquée, rien ne change.
+- Configuration illisible (JSON invalide ou sans étapes) : la page affiche un avertissement au lieu de basculer sans rien dire sur un formulaire simplifié. Une table jamais configurée reste sans avertissement.
+- Nouveaux tests `tests/test_indice_etapes.py` et `tests/test_config_illisible.py` ; empreinte de sécurité de `formulaire.html` mise à jour.
+
 ## 2026-12-03 (formulaire Grist créé depuis l'éditeur)
 - Exemple de score renommé `exemples/questionnaire-avec-score.json` (intitulé neutre, sans mention d’« autodiagnostic ») ; le mot est aussi retiré des textes du widget. L’ancien fichier reste dans `v1/`.
 - Onglet Publication : le bouton *Créer et publier le formulaire Grist* crée le formulaire sur la table du questionnaire (champs du questionnaire et colonne de configuration), le publie, puis demande de coller son lien une seule fois (Grist ne le donne pas aux widgets). La marche à la main reste disponible. Un formulaire déjà présent est complété, jamais recréé.
