@@ -86,18 +86,27 @@ with sync_playwright() as p:
     c2 = cfg()
     verifier('réglages : réponse préremplie figée et date de clôture enregistrées',
              c2.get('ouverture', {}).get('fin') == '2026-12-20T18:00' and any(e.get('prerempli') == 'fige' for e in c2['etapes'][0]['elements']))
-    # Score : activé dans Textes, points d'une question de choix, colonne créée à l'enregistrement
-    pg.locator('#p-c-score-actif').check(force=True); pg.wait_for_timeout(300)
-    verifier('score : réglages affichés une fois activé', pg.locator('#p-c-score-colonne').count() == 1 and pg.locator('#p-c-score-message').count() == 1)
+    # Score : plus proposé à la création (section absente), mais un questionnaire qui l'a déjà garde ses réglages
+    verifier('score : section absente par défaut', pg.locator('#p-c-score-actif').count() == 0 and 'Calculer un score' not in pg.locator('#vue').inner_text())
     pg.locator('label', has_text='Questions').first.click(); pg.wait_for_timeout(300)
     pg.locator('li.ed-item[data-id="' + [e['id'] for e in c2['etapes'][0]['elements'] if e.get('colonne') == 'Themes'][0] + '"] .ed-choisir').click()
-    verifier('score : points proposés pour chaque choix', pg.locator('#p-pointsTexte').count() == 1 and 'A : ' in pg.locator('#p-pointsTexte').input_value())
+    verifier('score : pas de points proposés par défaut', pg.locator('#p-pointsTexte').count() == 0)
+    # Questionnaire existant avec score actif : réglages et points toujours modifiables
+    c2['score'] = {'actif': True, 'colonne': 'Score'}
+    col = pg.evaluate('window.MOCK.tables.T.colonnes.Config_questionnaire'); col['description'] = json.dumps(c2)
+    pg.add_init_script('window.MOCK.tables.T.colonnes.Config_questionnaire = ' + json.dumps(col) + ';')
+    pg.reload(); pg.wait_for_selector('li.ed-item')
+    pg.locator('label', has_text='Textes').first.click(); pg.wait_for_timeout(300)
+    verifier('score existant : réglages affichés', pg.locator('#p-c-score-colonne').count() == 1 and pg.locator('#p-c-score-message').count() == 1)
+    pg.locator('label', has_text='Questions').first.click(); pg.wait_for_timeout(300)
+    pg.locator('li.ed-item[data-id="' + [e['id'] for e in c2['etapes'][0]['elements'] if e.get('colonne') == 'Themes'][0] + '"] .ed-choisir').click()
+    verifier('score existant : points proposés pour chaque choix', pg.locator('#p-pointsTexte').count() == 1 and 'A : ' in pg.locator('#p-pointsTexte').input_value())
     pg.locator('#p-pointsTexte').fill('A : 2\nB : 1,5\nC : -1')
     pg.locator('#enregistrer').click(); pg.wait_for_timeout(600)
     c3 = cfg()
     th = [e for e in c3['etapes'][0]['elements'] if e.get('colonne') == 'Themes'][0]
-    verifier('score : points enregistrés (décimale et négatif)', th.get('points') == {'A': 2, 'B': 1.5, 'C': -1})
-    verifier('score : colonne Score créée, numérique', cols().get('Score', {}).get('type') == 'Numeric' and c3.get('score', {}).get('colonne') == 'Score')
+    verifier('score existant : points enregistrés (décimale et négatif)', th.get('points') == {'A': 2, 'B': 1.5, 'C': -1})
+    verifier('score existant : colonne Score créée, numérique', cols().get('Score', {}).get('type') == 'Numeric' and c3.get('score', {}).get('colonne') == 'Score')
     # Aperçu : tout s'affiche
     pg.locator('.fr-segmented__element label', has_text='Aperçu').first.click()
     pg.wait_for_selector('.qd-questionnaire')

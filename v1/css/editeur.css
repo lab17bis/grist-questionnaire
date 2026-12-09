@@ -183,6 +183,16 @@ body {
   margin-bottom: 1rem;
 }
 
+/* Même espacement dans tous les onglets (Textes, Publication, Export…), pas seulement dans les propriétés d'une question :
+   des cases ou des champs qui se suivent ne doivent jamais se toucher. Les listes de choix (fieldset) gardent l'espacement du DSFR. */
+#vue :not(.fr-fieldset__element) > .fr-checkbox-group:not(:last-child),
+#vue :not(.fr-fieldset__element) > .fr-radio-group:not(:last-child),
+#vue :not(.fr-fieldset__element) > .fr-toggle:not(:last-child),
+#vue :not(.fr-fieldset__element) > .fr-input-group:not(:last-child),
+#vue :not(.fr-fieldset__element) > .fr-select-group:not(:last-child) {
+  margin-bottom: 1rem;
+}
+
 .ed-section-titre {
   margin: 1.5rem 0 0.75rem;
   padding-top: 1rem;

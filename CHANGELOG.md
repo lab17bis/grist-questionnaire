@@ -2,6 +2,10 @@
 
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
+## 2026-12-09 (mise en page, score)
+- Correction : des cases à cocher, des champs ou des boutons qui se suivaient se touchaient (par exemple « Proposer d'envoyer une autre réponse » et « Prévenir quand des étapes sont masquées » dans l'onglet *Textes* ; les boutons Monter et Descendre d'un classement). L'espacement est désormais le même dans tous les onglets de l'éditeur.
+- Le score n'est plus proposé dans l'éditeur. Un questionnaire qui l'a déjà activé continue de calculer son score et garde ses réglages.
+
 ## 2026-12-08 (colonnes vides, exemple complet)
 - Amélioration : une étape dont tous les éléments sont masqués par leurs conditions est sautée au lieu de s'afficher vide. Le bouton « Envoyer » apparaît donc à la vraie dernière étape visible.
 - Correction : la phrase « Les étapes qui ne correspondent pas à vos réponses ne sont pas affichées » s'affichait à toutes les étapes sur la page publique (le style du DSFR annulait l'attribut `hidden`). Elle n'apparaît de nouveau qu'à la dernière étape, quand des étapes sont masquées par leurs conditions.

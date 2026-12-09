@@ -734,10 +734,11 @@
     html += champCase("c.envoi.autreReponse", "Proposer d'envoyer une autre réponse", !!c.envoi.autreReponse);
     html += champCase("c.envoi.indiceEtapes", "Prévenir quand des étapes sont masquées par leurs conditions", c.envoi.indiceEtapes !== false, "Affiche « Les étapes qui ne correspondent pas à vos réponses ne sont pas affichées. » au-dessus du bouton d'envoi, quand la dernière étape visible n'est pas la dernière du questionnaire.");
     c.score = c.score || {};
-    html += "<h2 class=\"fr-h5 ed-section-titre\">Score</h2>";
-    html += "<p class=\"fr-text--sm\">Facultatif, pour un quiz ou une évaluation : des points par réponse (réglés question par question), additionnés à l'envoi pour les questions affichées.</p>";
-    html += champCase("c.score.actif", "Calculer un score", !!c.score.actif);
+    // Le score n'est plus proposé à la création. Un questionnaire qui l'a déjà activé garde ses réglages, modifiables ici.
     if (c.score.actif) {
+      html += "<h2 class=\"fr-h5 ed-section-titre\">Score</h2>";
+      html += "<p class=\"fr-text--sm\">Ce questionnaire calcule un score : des points par réponse (réglés question par question), additionnés à l'envoi pour les questions affichées. Décochez pour le retirer.</p>";
+      html += champCase("c.score.actif", "Calculer un score", true);
       html += champTexte("c.score.colonne", "Colonne qui reçoit le score", c.score.colonne || "Score", { aide: "Colonne numérique de la table des réponses, créée à l'enregistrement si elle n'existe pas." });
       html += champCase("c.score.afficher", "Montrer le score à la personne après l'envoi", !!c.score.afficher);
       html += champTexte("c.score.message", "Message du score", c.score.message || "Votre score : {score} sur {max}.", { aide: "{score} et {max} sont remplacés par les valeurs calculées." });
