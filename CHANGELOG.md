@@ -3,6 +3,7 @@
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
 ## 2026-12-09 (mise en page, score)
+- Mise en page, suite : un volet repliable (`<details>`) ne fait plus déborder les champs de 2 rem ; le fichier partagé `commun/espacement.css` règle l'espace entre cases à cocher, champs et boutons dans tout le widget.
 - Correction : des cases à cocher, des champs ou des boutons qui se suivaient se touchaient (par exemple « Proposer d'envoyer une autre réponse » et « Prévenir quand des étapes sont masquées » dans l'onglet *Textes* ; les boutons Monter et Descendre d'un classement). L'espacement est désormais le même dans tous les onglets de l'éditeur.
 - Le score n'est plus proposé dans l'éditeur. Un questionnaire qui l'a déjà activé continue de calculer son score et garde ses réglages.
 
