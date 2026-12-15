@@ -2,6 +2,9 @@
 
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
+## 2026-12-15 (Champs et démo)
+- Bloc répétable : champs empilés dans l'éditeur ; jours de la semaine acceptés pour les dates ; champs commune, EPCI et pays (avec colonnes remplies) ; menu d'insertion classé par fonction comme Démarche Numérique ; démo « Séjour à Édimbourg » (exemples/sejour-edimbourg.json) montrant tous les champs
+
 ## 2026-12-15 (démo complète)
 - L'exemple `exemples/questionnaire-demo-complet.json` gagne une étape « Contrôles de saisie et lieux » : texte formaté, nombre positif, date de naissance, civilité, listes liées, bloc répétable, adresse et établissement (colonnes à ajouter à la table de démonstration).
 

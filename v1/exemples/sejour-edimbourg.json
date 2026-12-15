@@ -1,0 +1,639 @@
+{
+ "version": 1,
+ "titre": "Séjour pédagogique à Édimbourg",
+ "introduction": "Dossier d’inscription **fictif** : il montre tous les types de champs du widget dans un questionnaire cohérent. Aucune information personnelle ne doit être saisie.",
+ "page": {
+  "marque": "République\nfrançaise",
+  "titre": "Séjour à Édimbourg",
+  "sousTitre": "Dossier d’inscription (démonstration)",
+  "boutons": [],
+  "pied": {
+   "accessibilite": "non conforme"
+  }
+ },
+ "envoi": {
+  "bouton": "Envoyer le dossier",
+  "titreConfirmation": "Dossier reçu",
+  "messageConfirmation": "Votre dossier a bien été enregistré (démonstration).",
+  "autreReponse": true
+ },
+ "mentionObligatoire": "asterisque",
+ "mentionsDonnees": "Démonstration : ne saisissez aucune information personnelle.",
+ "etapes": [
+  {
+   "id": "e1",
+   "titre": "Présentation du séjour",
+   "description": "Les blocs de texte et les médias ne créent aucune colonne.",
+   "elements": [
+    {
+     "id": "t_inter",
+     "genre": "texte",
+     "style": "intertitre",
+     "titre": "Séjour pédagogique à Édimbourg",
+     "texte": ""
+    },
+    {
+     "id": "t_expl",
+     "genre": "texte",
+     "style": "encadre",
+     "titre": "À savoir avant de commencer",
+     "texte": "Ce dossier est **fictif** : il montre ce que le widget sait faire. Les réponses sont enregistrées dans un document de démonstration et peuvent être effacées.\n\nPrévoyez environ dix minutes."
+    },
+    {
+     "id": "t_info",
+     "genre": "texte",
+     "style": "information",
+     "titre": "Places limitées",
+     "texte": "Trente places seulement. Les dossiers sont traités dans l’ordre d’arrivée."
+    },
+    {
+     "id": "m_plan",
+     "genre": "media",
+     "type": "image",
+     "adresse": "https://lab17bis.github.io/grist-questionnaire/exemples/media/image-demo.svg",
+     "titre": "Plan du séjour",
+     "description": "Trois barres de hauteurs croissantes, pour illustrer un schéma"
+    },
+    {
+     "id": "m_doc",
+     "genre": "media",
+     "type": "pdf",
+     "adresse": "https://lab17bis.github.io/grist-questionnaire/exemples/media/document-demo.pdf",
+     "titre": "Programme détaillé (PDF)",
+     "affichagePdf": "lien"
+    }
+   ]
+  },
+  {
+   "id": "e2",
+   "titre": "L’élève",
+   "description": "Identité, coordonnées et établissement.",
+   "elements": [
+    {
+     "id": "q_civ",
+     "genre": "question",
+     "colonne": "Civilite",
+     "type": "Choice",
+     "libelle": "Civilité",
+     "obligatoire": false,
+     "affichage": "radio",
+     "choix": [
+      "Madame",
+      "Monsieur"
+     ]
+    },
+    {
+     "id": "q_nom",
+     "genre": "question",
+     "colonne": "Nom",
+     "type": "Text",
+     "libelle": "Nom",
+     "obligatoire": true,
+     "affichage": "court"
+    },
+    {
+     "id": "q_prenom",
+     "genre": "question",
+     "colonne": "Prenom",
+     "type": "Text",
+     "libelle": "Prénom",
+     "obligatoire": true,
+     "affichage": "court"
+    },
+    {
+     "id": "q_naiss",
+     "genre": "question",
+     "colonne": "Date_naissance",
+     "type": "Date",
+     "libelle": "Date de naissance",
+     "obligatoire": true,
+     "affichage": "date",
+     "contrainteDate": "naissance",
+     "aide": "Entre le 1er janvier 1900 et aujourd’hui."
+    },
+    {
+     "id": "q_paysnaiss",
+     "genre": "question",
+     "colonne": "Pays_naissance",
+     "type": "Text",
+     "libelle": "Pays de naissance",
+     "obligatoire": false,
+     "affichage": "pays",
+     "aide": "Tapez deux lettres : la liste des pays apparaît.",
+     "remplit": {
+      "codepays": "Pays_naissance_ISO"
+     }
+    },
+    {
+     "id": "q_dossier",
+     "genre": "question",
+     "colonne": "Numero_dossier",
+     "type": "Text",
+     "libelle": "Numéro de dossier",
+     "obligatoire": false,
+     "affichage": "format",
+     "formatMode": "regex",
+     "formatRegex": "SEJ-[0-9]{4}",
+     "formatIndication": "Format attendu : SEJ- suivi de quatre chiffres.",
+     "formatExemple": "SEJ-2027",
+     "formatMessage": "Le numéro doit ressembler à SEJ-2027.",
+     "aide": "Indiqué sur le courrier de convocation."
+    },
+    {
+     "id": "q_mel",
+     "genre": "question",
+     "colonne": "Courriel",
+     "type": "Text",
+     "libelle": "Adresse électronique",
+     "obligatoire": true,
+     "affichage": "courriel"
+    },
+    {
+     "id": "q_tel",
+     "genre": "question",
+     "colonne": "Telephone",
+     "type": "Text",
+     "libelle": "Téléphone",
+     "obligatoire": false,
+     "affichage": "telephone"
+    },
+    {
+     "id": "q_adr",
+     "genre": "question",
+     "colonne": "Adresse",
+     "type": "Text",
+     "libelle": "Adresse postale",
+     "obligatoire": false,
+     "affichage": "adresse",
+     "aide": "Tapez au moins trois caractères : des suggestions de la Base adresse nationale apparaissent.",
+     "remplit": {
+      "codepostal": "Adresse_code_postal",
+      "commune": "Adresse_commune",
+      "departement": "Adresse_departement",
+      "region": "Adresse_region"
+     }
+    },
+    {
+     "id": "q_etab",
+     "genre": "question",
+     "colonne": "Etablissement",
+     "type": "Text",
+     "libelle": "Établissement scolaire",
+     "obligatoire": false,
+     "affichage": "etablissement",
+     "aide": "Cherchez par nom ou par commune dans l’annuaire de l’éducation.",
+     "remplit": {
+      "uai": "Etablissement_UAI",
+      "commune": "Etablissement_commune",
+      "academie": "Etablissement_academie"
+     }
+    },
+    {
+     "id": "q_niveau",
+     "genre": "question",
+     "colonne": "Niveau",
+     "type": "Choice",
+     "libelle": "Niveau de classe",
+     "obligatoire": true,
+     "affichage": "liste",
+     "choix": [
+      "Seconde",
+      "Première",
+      "Terminale"
+     ]
+    },
+    {
+     "id": "q_fratrie",
+     "genre": "question",
+     "colonne": "Fratrie",
+     "type": "Int",
+     "libelle": "Nombre de frères et sœurs",
+     "obligatoire": false,
+     "affichage": "nombre",
+     "positif": true,
+     "min": 0,
+     "max": 20,
+     "aide": "Nombre entier, positif ou nul."
+    }
+   ]
+  },
+  {
+   "id": "e3",
+   "titre": "Responsables légaux",
+   "description": "Un bloc répétable : une colonne par champ et par responsable.",
+   "elements": [
+    {
+     "id": "g_resp",
+     "genre": "repetable",
+     "libelle": "Responsable légal",
+     "prefixe": "Responsable",
+     "libelleItem": "Responsable",
+     "min": 1,
+     "max": 3,
+     "aide": "Ajoutez un responsable par personne, trois au plus.",
+     "condition": null,
+     "champs": [
+      {
+       "id": "c_nom",
+       "libelle": "Nom",
+       "type": "Text",
+       "affichage": "court",
+       "obligatoire": true
+      },
+      {
+       "id": "c_prenom",
+       "libelle": "Prénom",
+       "type": "Text",
+       "affichage": "court",
+       "obligatoire": true
+      },
+      {
+       "id": "c_lien",
+       "libelle": "Lien avec l’élève",
+       "type": "Choice",
+       "affichage": "liste",
+       "choix": [
+        "Mère",
+        "Père",
+        "Tuteur ou tutrice",
+        "Autre"
+       ],
+       "obligatoire": true
+      },
+      {
+       "id": "c_mel",
+       "libelle": "Courriel",
+       "type": "Text",
+       "affichage": "courriel",
+       "obligatoire": false
+      },
+      {
+       "id": "c_tel",
+       "libelle": "Téléphone",
+       "type": "Text",
+       "affichage": "telephone",
+       "obligatoire": false
+      }
+     ],
+     "colonnes": {
+      "c_nom": [
+       "Responsable_1_Nom",
+       "Responsable_2_Nom",
+       "Responsable_3_Nom"
+      ],
+      "c_prenom": [
+       "Responsable_1_Prenom",
+       "Responsable_2_Prenom",
+       "Responsable_3_Prenom"
+      ],
+      "c_lien": [
+       "Responsable_1_Lien",
+       "Responsable_2_Lien",
+       "Responsable_3_Lien"
+      ],
+      "c_mel": [
+       "Responsable_1_Courriel",
+       "Responsable_2_Courriel",
+       "Responsable_3_Courriel"
+      ],
+      "c_tel": [
+       "Responsable_1_Telephone",
+       "Responsable_2_Telephone",
+       "Responsable_3_Telephone"
+      ]
+     }
+    },
+    {
+     "id": "q_commune",
+     "genre": "question",
+     "colonne": "Commune_residence",
+     "type": "Text",
+     "libelle": "Commune de résidence",
+     "obligatoire": false,
+     "affichage": "commune",
+     "aide": "Choisir une commune remplit aussi son intercommunalité.",
+     "remplit": {
+      "codeinsee": "Commune_code_INSEE",
+      "epci": "Commune_EPCI"
+     }
+    },
+    {
+     "id": "q_epci",
+     "genre": "question",
+     "colonne": "EPCI",
+     "type": "Text",
+     "libelle": "Intercommunalité de l’établissement",
+     "obligatoire": false,
+     "affichage": "epci",
+     "aide": "Recherche dans la liste des EPCI.",
+     "remplit": {
+      "codeepci": "EPCI_code_SIREN"
+     }
+    }
+   ]
+  },
+  {
+   "id": "e4",
+   "titre": "Le séjour",
+   "description": "Choix, listes liées, classement, tableau, dates.",
+   "elements": [
+    {
+     "id": "q_formule",
+     "genre": "question",
+     "colonne": "Formule",
+     "type": "Choice",
+     "libelle": "Formule souhaitée",
+     "obligatoire": true,
+     "affichage": "radio",
+     "choix": [
+      "Séjour d’une semaine",
+      "Séjour de deux semaines",
+      "Autre"
+     ],
+     "autre": true,
+     "colonneAutre": "Formule_precision",
+     "aleatoire": true,
+     "aide": "L’ordre change à chaque affichage ; « Autre » ouvre un champ."
+    },
+    {
+     "id": "q_heb",
+     "genre": "question",
+     "colonne": "Hebergement_type",
+     "type": "Choice",
+     "libelle": "Type d’hébergement",
+     "obligatoire": false,
+     "affichage": "liste",
+     "choix": [
+      "Famille d’accueil",
+      "Résidence étudiante"
+     ]
+    },
+    {
+     "id": "q_chambre",
+     "genre": "question",
+     "colonne": "Hebergement_option",
+     "type": "Choice",
+     "libelle": "Option d’hébergement",
+     "obligatoire": false,
+     "affichage": "liste",
+     "choix": [
+      "Chambre individuelle",
+      "Chambre partagée avec un autre élève",
+      "Studio",
+      "Chambre double"
+     ],
+     "liee": {
+      "question": "q_heb",
+      "valeurs": {
+       "Famille d’accueil": [
+        "Chambre individuelle",
+        "Chambre partagée avec un autre élève"
+       ],
+       "Résidence étudiante": [
+        "Studio",
+        "Chambre double"
+       ]
+      }
+     },
+     "aide": "La liste dépend du type d’hébergement choisi."
+    },
+    {
+     "id": "q_act",
+     "genre": "question",
+     "colonne": "Activites",
+     "type": "ChoiceList",
+     "libelle": "Activités souhaitées",
+     "obligatoire": false,
+     "affichage": "cases",
+     "choix": [
+      "Visite du château",
+      "Randonnée",
+      "Théâtre",
+      "Atelier cuisine",
+      "Aucune"
+     ],
+     "choixMin": 1,
+     "choixMax": 3,
+     "exclusif": "Aucune",
+     "aide": "Un à trois choix ; « Aucune » décoche les autres."
+    },
+    {
+     "id": "q_visites",
+     "genre": "question",
+     "colonne": "Ordre_visites",
+     "type": "ChoiceList",
+     "libelle": "Classez les visites par ordre de préférence",
+     "obligatoire": false,
+     "affichage": "classement",
+     "choix": [
+      "Musée national",
+      "Observatoire",
+      "Vieille ville"
+     ]
+    },
+    {
+     "id": "q_motiv",
+     "genre": "question",
+     "colonne": "Motivation",
+     "type": "Int",
+     "libelle": "Votre motivation",
+     "obligatoire": false,
+     "affichage": "echelle",
+     "min": 1,
+     "max": 5,
+     "libelleMin": "Faible",
+     "libelleCentre": "Moyenne",
+     "libelleMax": "Très forte"
+    },
+    {
+     "id": "mat",
+     "genre": "matrice",
+     "libelle": "Vos attentes",
+     "aide": "Une réponse par ligne.",
+     "obligatoire": false,
+     "lignes": [
+      {
+       "id": "l1",
+       "libelle": "Progresser en anglais",
+       "colonne": "Attente_anglais"
+      },
+      {
+       "id": "l2",
+       "libelle": "Découvrir la culture",
+       "colonne": "Attente_culture"
+      },
+      {
+       "id": "l3",
+       "libelle": "Rencontrer d’autres élèves",
+       "colonne": "Attente_rencontres"
+      }
+     ],
+     "colonnesChoix": [
+      "Peu important",
+      "Important",
+      "Essentiel"
+     ]
+    },
+    {
+     "id": "q_depart",
+     "genre": "question",
+     "colonne": "Date_depart",
+     "type": "Date",
+     "libelle": "Départ souhaité",
+     "obligatoire": false,
+     "affichage": "date",
+     "contrainteDate": "bornes",
+     "dateMin": "2027-04-01",
+     "dateMax": "2027-06-30",
+     "joursAutorises": [
+      6
+     ],
+     "aide": "Entre le 1er avril et le 30 juin 2027, un samedi."
+    },
+    {
+     "id": "q_rdv",
+     "genre": "question",
+     "colonne": "Rendez_vous_info",
+     "type": "DateTime:Europe/Paris",
+     "libelle": "Rendez-vous d’information",
+     "obligatoire": false,
+     "affichage": "datetime",
+     "contrainteDate": "futur",
+     "joursAutorises": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "aide": "Dans le futur, du lundi au vendredi."
+    },
+    {
+     "id": "q_budget",
+     "genre": "question",
+     "colonne": "Budget",
+     "type": "Numeric",
+     "libelle": "Budget maximum (€)",
+     "obligatoire": false,
+     "affichage": "nombre",
+     "positif": true,
+     "decimalesMax": 2,
+     "min": 0,
+     "max": 5000,
+     "aide": "Positif, deux décimales au plus."
+    },
+    {
+     "id": "q_regime",
+     "genre": "question",
+     "colonne": "Regime",
+     "type": "Bool",
+     "libelle": "Un régime alimentaire particulier ?",
+     "obligatoire": false,
+     "affichage": "ouinon"
+    },
+    {
+     "id": "q_regime_p",
+     "genre": "question",
+     "colonne": "Regime_precision",
+     "type": "Text",
+     "libelle": "Précisez le régime",
+     "obligatoire": true,
+     "affichage": "long",
+     "lignes": 3,
+     "condition": {
+      "mode": "toutes",
+      "regles": [
+       {
+        "element": "q_regime",
+        "operateur": "vrai"
+       }
+      ]
+     }
+    },
+    {
+     "id": "q_amenag",
+     "genre": "question",
+     "colonne": "Amenagement",
+     "type": "Bool",
+     "libelle": "L’élève a besoin d’un aménagement ?",
+     "obligatoire": false,
+     "affichage": "ouinon",
+     "aide": "Répondez Oui pour afficher une étape supplémentaire."
+    }
+   ]
+  },
+  {
+   "id": "e5",
+   "titre": "Aménagement",
+   "description": "Cette étape n’apparaît que si un aménagement est demandé.",
+   "condition": {
+    "mode": "toutes",
+    "regles": [
+     {
+      "element": "q_amenag",
+      "operateur": "vrai"
+     }
+    ]
+   },
+   "elements": [
+    {
+     "id": "q_amenag_d",
+     "genre": "question",
+     "colonne": "Amenagement_description",
+     "type": "Text",
+     "libelle": "Décrivez l’aménagement",
+     "obligatoire": true,
+     "affichage": "long",
+     "lignes": 5
+    },
+    {
+     "id": "q_amenag_l",
+     "genre": "question",
+     "colonne": "Amenagement_justificatif",
+     "type": "Text",
+     "libelle": "Adresse web du justificatif",
+     "obligatoire": false,
+     "affichage": "lien",
+     "aide": "Lien vers un document hébergé en ligne."
+    }
+   ]
+  },
+  {
+   "id": "e6",
+   "titre": "Validation",
+   "description": "",
+   "elements": [
+    {
+     "id": "q_info",
+     "genre": "question",
+     "colonne": "Infos",
+     "type": "Bool",
+     "libelle": "Recevoir les informations pratiques",
+     "obligatoire": false,
+     "affichage": "interrupteur",
+     "defaut": true
+    },
+    {
+     "id": "q_pre",
+     "genre": "question",
+     "colonne": "Organisme",
+     "type": "Text",
+     "libelle": "Organisme d’origine",
+     "obligatoire": false,
+     "affichage": "court",
+     "prerempli": "fige",
+     "aide": "Prérempli par l’adresse de la page : ajoutez ?pre_Organisme=Exemple."
+    },
+    {
+     "id": "q_accord",
+     "genre": "question",
+     "colonne": "Accord",
+     "type": "Bool",
+     "libelle": "Je confirme l’exactitude de mes réponses",
+     "obligatoire": true,
+     "affichage": "case"
+    }
+   ]
+  }
+ ]
+}

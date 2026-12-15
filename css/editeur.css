@@ -768,6 +768,12 @@ body {
 #vue .ed-colonnes__alerte { grid-column: 1; color: var(--text-default-warning, #b34000); }
 #vue .ed-colonnes__confirmation { margin-top: .5rem; }
 
-/* Réglages d'un bloc répétable : une fiche par champ du bloc. */
-.ed-rep-champ { border: 1px solid var(--border-default-grey, #ddd); padding: .75rem 1rem; margin-bottom: .75rem; display: grid; gap: .5rem; }
-.ed-rep-champ .fr-input-group, .ed-rep-champ .fr-select-group { margin: 0; }
+/* Réglages d'un bloc répétable : tout en une colonne, chaque champ du bloc sur sa propre ligne. */
+.ed-rep { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.ed-rep .ed-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.ed-rep .fr-input-group, .ed-rep .fr-select-group { margin: 0; }
+.ed-rep-liste { display: flex; flex-direction: column; gap: .75rem; }
+.ed-rep-champ { border: 1px solid var(--border-default-grey, #ddd); border-left: 4px solid var(--border-action-high-blue-france, #000091); padding: .75rem 1rem;
+  display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) auto auto; gap: 1rem; align-items: end; }
+.ed-rep-champ > .fr-input-group:has(textarea) { grid-column: 1 / -1; }
+@media (max-width: 900px) { .ed-rep-champ, .ed-rep .ed-deux { grid-template-columns: 1fr; } }

@@ -21,6 +21,9 @@ with sync_playwright() as p:
     def ann(r): appels.append(r.request.url); r.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps(ANN))
     pg.route(re.compile(r'^https://api-adresse\.data\.gouv\.fr/'), ban)
     pg.route(re.compile(r'^https://data\.education\.gouv\.fr/'), ann)
+    GEO = [{'nom': 'Reims', 'code': '51454', 'codesPostaux': ['51100'], 'departement': {'nom': 'Marne'}, 'region': {'nom': 'Grand Est'}, 'epci': {'nom': 'CU du Grand Reims'}}]
+    def geo(r): appels.append(r.request.url); r.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps(GEO if '/communes' in r.request.url else [{'nom': 'CU du Grand Reims', 'code': '200067213'}]))
+    pg.route(re.compile(r'^https://geo\.api\.gouv\.fr/'), geo)
     mock = {'tables': {'T': {'colonnes': {'Code': {'type': 'Text'}}, 'lignes': []}}, 'table': 'T', 'utilisateur': {'email': 'a@exemple.fr', 'nom': 'A'}}
     pg.add_init_script('window.MOCK = window.MOCK || ' + json.dumps(mock) + ';')
     pg.goto(f'http://localhost:{os.environ.get("PORT", 8790)}/editeur.html')
@@ -50,6 +53,27 @@ with sync_playwright() as p:
     verifier('envoi : colonne non créée ignorée', 'voie' not in env and None not in env, env)
     verifier('envoi : colonnes liées remplies (établissement)', env.get('UAI') == '0511901P' and env.get('Ville') == 'Reims', env)
     verifier('envoi : réponse libre conservée', env.get('Adr') == '17 Boulevard de la Paix 51100 Reims' and env.get('Etab') == 'Lycée Colbert (Reims)', env)
+
+    # Commune, EPCI, pays
+    pg.evaluate("document.getElementById('essai').remove()")
+    pg.evaluate("""() => {
+      const div = document.createElement('div'); div.id = 'essai'; document.body.appendChild(div); window.ENVOYE = null;
+      window.QuestionnaireRendu.monter(div, { config: { titre: 'T', etapes: [{ id: 'e1', titre: '', elements: [
+        { id: 'c', genre: 'question', colonne: 'Ville', libelle: 'Commune', type: 'Text', affichage: 'commune', remplit: { departement: 'Dep', epci: 'Interco' } },
+        { id: 'i', genre: 'question', colonne: 'Epci', libelle: 'EPCI', type: 'Text', affichage: 'epci', remplit: { codeepci: 'Siren' } },
+        { id: 'y', genre: 'question', colonne: 'Pays', libelle: 'Pays', type: 'Text', affichage: 'pays', remplit: { codepays: 'Iso' } }] }] },
+        champs: {}, envoyer: async (c) => { window.ENVOYE = c; } });
+    }""")
+    pg.locator('#essai #q-c').fill('reims'); pg.wait_for_timeout(700); pg.locator('#essai #q-c-lieux li').dispatch_event('mousedown')
+    pg.locator('#essai #q-i').fill('reims'); pg.wait_for_timeout(700); pg.locator('#essai #q-i-lieux li').dispatch_event('mousedown')
+    pg.locator('#essai #q-y').fill('alle'); pg.wait_for_timeout(300)
+    verifier('pays : suggestions locales, Allemagne proposée', 'Allemagne' in pg.locator('#essai #q-y-lieux').inner_text())
+    pg.locator('#essai #q-y-lieux li', has_text='Allemagne').first.dispatch_event('mousedown')
+    pg.locator('#essai button[type=submit]').click(); pg.wait_for_timeout(500)
+    env = pg.evaluate('window.ENVOYE') or {}
+    verifier('commune : département et EPCI remplis', env.get('Dep') == 'Marne' and env.get('Interco') == 'CU du Grand Reims', env)
+    verifier('EPCI : code SIREN rempli', env.get('Siren') == '200067213', env)
+    verifier('pays : code ISO rempli', env.get('Iso') == 'DE' and env.get('Pays') == 'Allemagne', env)
 
     # saisie libre après un choix : les colonnes liées ne sont plus envoyées
     pg.evaluate("document.getElementById('essai').remove()")

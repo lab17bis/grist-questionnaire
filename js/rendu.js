@@ -273,7 +273,47 @@
 
   /* ---------- Recherche de lieux (adresse, établissement) ---------- */
 
+  // Liste des pays en français, tirée du navigateur (codes ISO) : pas d'appel réseau.
+  var PAYS = null;
+  function listePays() {
+    if (PAYS) { return PAYS; }
+    PAYS = [];
+    var ecarts = { EU: 1, UN: 1, EZ: 1, ZZ: 1, QO: 1, XA: 1, XB: 1, AC: 1, CP: 1, DG: 1, EA: 1, IC: 1, TA: 1, DD: 1, YD: 1, SU: 1, ZR: 1, CS: 1, YU: 1, NT: 1, BU: 1, TP: 1, VD: 1, FX: 1, AN: 1, QU: 1 };
+    try {
+      var noms = new Intl.DisplayNames(["fr"], { type: "region" });
+      var A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      for (var i = 0; i < 26; i++) { for (var k = 0; k < 26; k++) {
+        var code = A[i] + A[k], nom = ecarts[code] ? code : noms.of(code);
+        if (nom && nom !== code && !ecarts[code] && !PAYS.some(function (p) { return p.nom === nom; })) { PAYS.push({ code: code, nom: nom }); }
+      } }
+      PAYS.sort(function (a, b) { return a.nom.localeCompare(b.nom, "fr"); });
+    } catch (e) { PAYS = []; }
+    return PAYS;
+  }
+  function sansAccent(t) { return String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+
   var SOURCES_LIEUX = {
+    commune: function (terme) {
+      return fetch("https://geo.api.gouv.fr/communes?fields=nom,code,codesPostaux,departement,region,epci&boost=population&limit=8&nom=" + encodeURIComponent(terme))
+        .then(function (r) { if (!r.ok) { throw new Error("communes"); } return r.json(); })
+        .then(function (l) {
+          return l.map(function (c) {
+            var cp = (c.codesPostaux || [])[0];
+            return { texte: c.nom + (cp ? " (" + cp + ")" : "") + (c.departement ? " — " + c.departement.nom : ""), saisie: c.nom,
+              valeurs: { codeinsee: c.code, codepostal: cp, departement: c.departement && c.departement.nom, region: c.region && c.region.nom, epci: c.epci && c.epci.nom } };
+          });
+        });
+    },
+    epci: function (terme) {
+      return fetch("https://geo.api.gouv.fr/epcis?fields=nom,code&limit=8&nom=" + encodeURIComponent(terme))
+        .then(function (r) { if (!r.ok) { throw new Error("epci"); } return r.json(); })
+        .then(function (l) { return l.map(function (e) { return { texte: e.nom, valeurs: { codeepci: e.code } }; }); });
+    },
+    pays: function (terme) {
+      var t = sansAccent(terme);
+      return Promise.resolve(listePays().filter(function (p) { return sansAccent(p.nom).indexOf(t) >= 0; }).slice(0, 8)
+        .map(function (p) { return { texte: p.nom, valeurs: { codepays: p.code } }; }));
+    },
     adresse: function (terme) {
       return fetch("https://api-adresse.data.gouv.fr/search/?autocomplete=1&limit=6&q=" + encodeURIComponent(terme))
         .then(function (r) { if (!r.ok) { throw new Error("adresse"); } return r.json(); })
@@ -335,7 +375,7 @@
       q.lieu = null;
       var terme = controle.value.trim();
       clearTimeout(minuterie);
-      if (terme.length < 3) { afficher([]); return; }
+      if (terme.length < (el.affichage === "pays" ? 2 : 3)) { afficher([]); return; }
       var mon = ++numero;
       minuterie = setTimeout(function () {
         source(terme).then(function (rs) { if (mon === numero) { afficher(rs); } })
@@ -540,7 +580,7 @@
       if (!obligatoire && mention === "facultatif") {
         enfants.push(" (facultatif)");
       }
-      var aide = [el.aide, affichage === "format" && el.formatIndication, bornes && texteBornes(bornes)].filter(Boolean).join(" ");
+      var aide = [el.aide, affichage === "format" && el.formatIndication, fam === "date" && M.joursAutorises(el).length && ("Jours possibles : " + M.joursAutorises(el).map(function (j) { return M.NOMS_JOURS[j]; }).join(", ") + "."), bornes && texteBornes(bornes)].filter(Boolean).join(" ");
       if (aide) { enfants.push(h("span", { class: "fr-hint-text", text: aide })); }
       return h(tag, attrs, enfants);
     }
@@ -694,7 +734,7 @@
       }
       if (obligatoire) { controle.setAttribute("aria-required", "true"); }
       noeud = groupeSimple("fr-input-group", controle);
-      if (fam === "texte" && (affichage === "adresse" || affichage === "etablissement")) {
+      if (fam === "texte" && SOURCES_LIEUX[affichage]) {
         var extras = brancherRecherche(controle, el, id, q);
         controle.parentNode.insertBefore(extras[1], controle.nextSibling);
         controle.parentNode.insertBefore(extras[0], controle.nextSibling);

@@ -52,7 +52,10 @@
       ["format", "Texte formaté (code, référence, expression régulière)"],
       ["heure", "Heure"],
       ["adresse", "Adresse postale (recherche dans la Base adresse nationale)"],
-      ["etablissement", "Établissement scolaire (annuaire de l'éducation)"]
+      ["etablissement", "Établissement scolaire (annuaire de l'éducation)"],
+      ["commune", "Commune (recherche)"],
+      ["epci", "EPCI (intercommunalité)"],
+      ["pays", "Pays"]
     ],
     nombre: [
       ["nombre", "Nombre"],
@@ -215,6 +218,9 @@
 
   // Champs d'une recherche (adresse, établissement) qui peuvent remplir d'autres colonnes une fois un résultat choisi.
   var CHAMPS_LOCALISATION = {
+    commune: [["codeinsee", "Code INSEE"], ["codepostal", "Code postal"], ["departement", "Département"], ["region", "Région"], ["epci", "EPCI"]],
+    epci: [["codeepci", "Code SIREN de l'EPCI"]],
+    pays: [["codepays", "Code ISO du pays"]],
     adresse: [["voie", "Voie"], ["codepostal", "Code postal"], ["commune", "Commune"], ["codeinsee", "Code INSEE"],
       ["departement", "Département"], ["region", "Région"], ["latitude", "Latitude"], ["longitude", "Longitude"]],
     etablissement: [["uai", "UAI"], ["nom", "Nom"], ["type", "Type"], ["adresse", "Adresse"], ["codepostal", "Code postal"],
@@ -342,10 +348,25 @@
     return m ? m[3] + "/" + m[2] + "/" + m[1] : String(iso || "");
   }
 
+  // Jours de la semaine acceptés (0 = dimanche … 6 = samedi) ; vide = tous.
+  var NOMS_JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+  function joursAutorises(el) {
+    var l = (el && el.joursAutorises) || [];
+    var propres = l.filter(function (j) { return typeof j === "number" && j >= 0 && j <= 6; });
+    return propres.length === 7 ? [] : propres.slice().sort(function (a, b) { return ((a + 6) % 7) - ((b + 6) % 7); });
+  }
+
   function erreurDate(el, valeur, avecHeure, maintenant) {
     if (valeur === null || valeur === undefined || valeur === "") { return null; }
     var b = bornesDate(el, avecHeure, maintenant), v = String(valeur);
     var c = el.contrainteDate;
+    var jours = joursAutorises(el);
+    if (jours.length) {
+      var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v);
+      if (m && jours.indexOf(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getDay()) < 0) {
+        return "Choisissez un jour parmi : " + jours.map(function (j) { return NOMS_JOURS[j]; }).join(", ") + ".";
+      }
+    }
     if (!c) { return null; }
     var hors = (b.min && v < b.min) || (b.max && v > b.max);
     if (!hors) { return null; }
@@ -617,6 +638,8 @@
     elementsOrdonnes: elementsOrdonnes,
     trouverElement: trouverElement,
     cleLigne: cleLigne,
+    NOMS_JOURS: NOMS_JOURS,
+    joursAutorises: joursAutorises,
     CHAMPS_LOCALISATION: CHAMPS_LOCALISATION,
     nomColonneLiee: nomColonneLiee,
     typeColonneLiee: typeColonneLiee,

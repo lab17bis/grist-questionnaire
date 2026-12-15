@@ -71,6 +71,13 @@ with sync_playwright() as p:
     r = monter([q('d1', {'contrainteDate': 'bornes', 'dateMin': '2026-01-01', 'dateMax': '2026-12-31'}, 'Date')], champs, {'d1': '2027-01-01'})
     verifier('date : hors bornes refusée avec les dates dans le message', any('01/01/2026' in e and '31/12/2026' in e for e in r['erreurs']), r['erreurs'])
 
+    # Jours de la semaine acceptés (2026-12-14 est un lundi, 2026-12-19 un samedi)
+    r = monter([q('d1', {'joursAutorises': [1, 2, 3, 4, 5]}, 'Date')], champs, {'d1': '2026-12-19'})
+    verifier('date : samedi refusé si lundi à vendredi', any('lundi' in e and 'vendredi' in e for e in r['erreurs']), r['erreurs'])
+    r = monter([q('d1', {'joursAutorises': [1, 2, 3, 4, 5]}, 'Date')], champs, {'d1': '2026-12-14'})
+    verifier('date : lundi accepté', r['erreurs'] == [], r['erreurs'])
+    verifier('date : jours possibles indiqués', 'Jours possibles' in r['texte'])
+
     liee = {'question': 'p', 'valeurs': {'Dessert': ['Tarte', 'Glace'], 'Fromage': ['Brie']}}
     r = monter([q('p', {'affichage': 'liste'}, 'Choice'), q('c', {'affichage': 'liste', 'liee': liee}, 'Choice')], champs, {'p': 'Dessert'})
     verifier('liste liée : choix de « Dessert »', r['opts'].get('q-c', [])[1:] == ['Tarte', 'Glace'], r['opts'])

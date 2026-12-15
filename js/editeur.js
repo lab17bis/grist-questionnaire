@@ -45,6 +45,9 @@
     ["Text|format", "Texte formaté (code, référence, regex)"],
     ["Text|adresse", "Adresse postale (recherche, remplit commune, département…)"],
     ["Text|etablissement", "Établissement scolaire (annuaire, remplit commune, UAI…)"],
+    ["Text|commune", "Commune (recherche, remplit département, région, EPCI…)"],
+    ["Text|epci", "EPCI (intercommunalité)"],
+    ["Text|pays", "Pays"],
     ["Text|heure", "Heure"],
     ["Numeric|nombre", "Nombre"],
     ["Int|nombre", "Nombre entier"],
@@ -723,7 +726,7 @@
       if (fam === "texte") {
         avance(champTexte("longueurMax", "Nombre maximal de caractères (facultatif)", obj.longueurMax || "", { type: "number" }), rempli(obj.longueurMax));
       }
-      if (fam === "texte" && (obj.affichage === "adresse" || obj.affichage === "etablissement")) {
+      if (fam === "texte" && M.CHAMPS_LOCALISATION[obj.affichage]) {
         html += "<h3 class=\"fr-h6\">Colonnes remplies avec le résultat choisi</h3>" +
           "<p class=\"fr-text--sm\">La réponse reste libre si rien n'est trouvé. Cochez ce qu'il faut garder : une colonne est créée à l'enregistrement. Décocher conserve la colonne et ses données.</p>";
         (M.CHAMPS_LOCALISATION[obj.affichage] || []).forEach(function (c) {
@@ -775,6 +778,12 @@
           html += champTexte("dateMin", "À partir du (facultatif)", obj.dateMin || "", { type: "date" });
           html += champTexte("dateMax", "Jusqu'au (facultatif)", obj.dateMax || "", { type: "date" });
         }
+        var joursOk = obj.joursAutorises || [];
+        var casesJours = [1, 2, 3, 4, 5, 6, 0].map(function (j) {
+          return "<div class=\"fr-checkbox-group fr-checkbox-group--sm\"><input type=\"checkbox\" id=\"p-jour-" + j + "\" data-prop=\"jour:" + j + "\"" + ((!joursOk.length || joursOk.indexOf(j) >= 0) ? " checked" : "") + ">" +
+            "<label class=\"fr-label\" for=\"p-jour-" + j + "\">" + esc(M.NOMS_JOURS[j].charAt(0).toUpperCase() + M.NOMS_JOURS[j].slice(1)) + "</label></div>";
+        }).join("");
+        html += avance("<fieldset class=\"fr-fieldset\"><legend class=\"fr-fieldset__legend\">Jours de la semaine acceptés</legend>" + casesJours + "</fieldset>", joursOk.length > 0);
       }
       if (fam === "choix") {
         var parents = questionsAvant(E.selection).filter(function (x) { return x.genre === "question" && !x.pseudo && M.famille(typeElement(x)) === "choix" && x.id !== obj.id; });
@@ -1052,14 +1061,23 @@
         return "<option value=\"col:" + esc(c.colId) + "\">" + esc(c.label || c.colId) + "</option>";
       }).join("") + "</optgroup>";
     }
-    html += "<optgroup label=\"Nouvelle question (crée une colonne)\">" + TYPES_NOUVELLE_QUESTION.map(function (t) {
-      return "<option value=\"new:" + t[0] + "\">" + esc(t[1]) + "</option>";
-    }).join("") + "</optgroup>";
-    html += "<optgroup label=\"Autres éléments (sans colonne)\">" +
-      "<option value=\"genre:texte\">Bloc de texte</option>" +
-      "<option value=\"genre:matrice\">Tableau de choix</option>" +
-      "<option value=\"genre:repetable\">Bloc répétable (mêmes champs, plusieurs fois)</option>" +
-      "<option value=\"genre:media\">Média (image, audio, vidéo)</option></optgroup>";
+    // Même classement que Démarche Numérique : structure, texte, dates, choix, identification, localisation, blocs.
+    var nom = {}; TYPES_NOUVELLE_QUESTION.forEach(function (t) { nom[t[0]] = t[1]; });
+    var GROUPES = [
+      ["Structure du formulaire (sans colonne)", [["genre:texte", "Titre de section, explication ou texte (bloc de texte)"], ["genre:media", "Média (image, audio, vidéo, PDF)"]]],
+      ["Texte et nombres", ["Text|court", "Text|long", "Text|format", "Text|lien", "Numeric|nombre", "Int|nombre", "Int|echelle"]],
+      ["Dates et heures", ["Date|date", "DateTime|datetime", "Text|heure"]],
+      ["Choix", ["Choice|radio", "ChoiceList|cases", "ChoiceList|classement", "Bool|ouinon", "Bool|case", ["genre:matrice", "Tableau de choix (une colonne par ligne)"]]],
+      ["Identification", ["Choice|civilite", "Text|courriel", "Text|telephone"]],
+      ["Localisation", ["Text|adresse", "Text|commune", "Text|epci", "Text|pays", "Text|etablissement"]],
+      ["Bloc de champs", [["genre:repetable", "Bloc répétable (une colonne par champ et par répétition)"]]]
+    ];
+    GROUPES.forEach(function (g) {
+      html += "<optgroup label=\"" + esc(g[0]) + "\">" + g[1].map(function (t) {
+        if (typeof t === "string") { return "<option value=\"new:" + t + "\">" + esc(nom[t]) + "</option>"; }
+        return "<option value=\"" + t[0] + "\">" + esc(t[1]) + "</option>";
+      }).join("") + "</optgroup>";
+    });
     return html;
   }
   function htmlMenuAjout(etape, position) {
@@ -1928,7 +1946,7 @@
   // Bloc répétable : mêmes champs, répétés de « min » à « max » fois ; une colonne Grist par champ et par répétition.
   function htmlReglagesRepetable(g) {
     var mini = Math.max(1, M.minRepetable(g)), maxi = M.maxRepetable(g);
-    var html = "<h2 class=\"fr-h5\">Bloc répétable</h2>";
+    var html = "<div class=\"ed-rep\"><h2 class=\"fr-h5\">Bloc répétable</h2>";
     html += "<p class=\"fr-text--sm\">La personne répond une première fois, puis ajoute d'autres fois (autant que le maximum). " +
       "Chaque champ crée une colonne par répétition dans la table Grist, à l'enregistrement : <strong>" +
       ((g.champs || []).length * maxi) + " colonne(s)</strong> pour ce bloc.</p>";
@@ -1938,7 +1956,7 @@
     html += "<div class=\"ed-deux\">" +
       champTexte("min", "Minimum de répétitions", String(mini), { type: "number" }) +
       champTexte("max", "Maximum de répétitions", String(maxi), { type: "number", aide: "Au plus " + M.MAX_REPETITIONS + "." }) + "</div>";
-    html += "<h3 class=\"fr-h6\">Champs du bloc</h3>";
+    html += "<h3 class=\"fr-h6\">Champs du bloc, l'un sous l'autre</h3><div class=\"ed-rep-liste\">";
     (g.champs || []).forEach(function (c, i) {
       var cle = TYPES_NOUVELLE_QUESTION.filter(function (t) { return t[0] === (c.type === "DateTime:Europe/Paris" ? "DateTime" : c.type) + "|" + c.affichage; })[0];
       var choix = c.type === "Choice" || c.type === "ChoiceList";
@@ -1957,10 +1975,10 @@
         "<button type=\"button\" class=\"fr-btn fr-btn--tertiary fr-btn--sm fr-icon-delete-line fr-btn--icon-left\" data-action=\"rep-supprimer-champ\" data-id=\"" + g.id + "\" data-champ=\"" + c.id + "\">Retirer ce champ</button>" +
         "</div>";
     });
-    html += "<button type=\"button\" class=\"fr-btn fr-btn--secondary fr-btn--sm fr-icon-add-line fr-btn--icon-left\" data-action=\"rep-ajouter-champ\" data-id=\"" + g.id + "\">Ajouter un champ</button>";
+    html += "</div><div><button type=\"button\" class=\"fr-btn fr-btn--secondary fr-btn--sm fr-icon-add-line fr-btn--icon-left\" data-action=\"rep-ajouter-champ\" data-id=\"" + g.id + "\">Ajouter un champ</button></div>";
     html += "<details class=\"ed-avance\"><summary>Options avancées</summary>" +
       champTexte("prefixe", "Début du nom des colonnes", g.prefixe || "", { aide: "Colonnes créées : « " + (g.prefixe || g.libelle || "Bloc") + " 1 - " + ((g.champs || [])[0] || {}).libelle + " », … Sans effet sur les colonnes déjà créées." }) +
-      champTexte("libelleAjout", "Texte du bouton d'ajout", g.libelleAjout || "") + "</details>";
+      champTexte("libelleAjout", "Texte du bouton d'ajout", g.libelleAjout || "") + "</details></div>";
     return html;
   }
 
@@ -2355,6 +2373,12 @@
       if (Object.keys(pts).length) { o.points = pts; } else { delete o.points; }
     } else if (prop === "colonnesTexte") {
       o.colonnesChoix = valeur.split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
+    } else if (prop.indexOf("jour:") === 0) {
+      var jr = Number(prop.slice(5));
+      var tous = [0, 1, 2, 3, 4, 5, 6];
+      var cour = (o.joursAutorises && o.joursAutorises.length) ? o.joursAutorises.slice() : tous.slice();
+      cour = valeur ? (cour.indexOf(jr) < 0 ? cour.concat([jr]) : cour) : cour.filter(function (x) { return x !== jr; });
+      if (cour.length === 7) { delete o.joursAutorises; } else { o.joursAutorises = cour; }
     } else if (prop.indexOf("remplit:") === 0) {
       var cleR = prop.slice(8);
       o.remplit = o.remplit || {};
