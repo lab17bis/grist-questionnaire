@@ -34,13 +34,13 @@ with sync_playwright() as p:
     verifier('construction : chaque bloc est rendu au DSFR', pg.locator('.ed-bloc__rendu .fr-input-group, .ed-bloc__rendu .fr-fieldset, .ed-bloc__rendu .fr-select-group').count() >= nb_liste)
     verifier('construction : les champs rendus ne prennent pas le focus', pg.locator('.ed-bloc__rendu input[tabindex="-1"], .ed-bloc__rendu select[tabindex="-1"], .ed-bloc__rendu textarea[tabindex="-1"]').count() >= 1
              and pg.locator('.ed-bloc__rendu input:not([tabindex="-1"])').count() == 0)
-    verifier('construction : panneau des propriétés gardé', pg.locator('#proprietes').count() == 1)
+    verifier('construction : pleine page, plus de volet de droite', pg.locator('#proprietes').count() == 0)
 
     # Intitulé modifié sur place
     span = pg.locator('[data-libelle-inline]').first
     ident = span.get_attribute('data-libelle-inline')
     span.click(); pg.keyboard.press('Control+A'); pg.keyboard.type('Votre nom complet'); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
-    verifier('intitulé sur place : le panneau suit', pg.locator('#p-libelle').input_value() == 'Votre nom complet', pg.locator('#p-libelle').input_value() if pg.locator('#p-libelle').count() else 'pas de champ')
+    verifier('intitulé sur place : les réglages du bloc suivent', pg.locator('#p-libelle').input_value() == 'Votre nom complet', pg.locator('#p-libelle').input_value() if pg.locator('#p-libelle').count() else 'pas de champ')
     verifier('intitulé sur place : le rendu est redessiné avec le nouvel intitulé', 'Votre nom complet' in pg.locator(f'.ed-bloc[data-id="{ident}"]').inner_text())
 
     # Obligatoire
@@ -50,7 +50,7 @@ with sync_playwright() as p:
 
     # Case « Obligatoire » : sur la même ligne que le type et les boutons, à droite
     centres = pg.evaluate("""() => { const o = document.querySelector('.ed-bloc .ed-bloc__outils'); const c = e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
-      return { type: c(o.querySelector('.ed-bloc__type')), obl: c(o.querySelector('.ed-bloc__obligatoire')), bouton: c(o.querySelector('.ed-bloc__actions button')),
+      return { type: c(o.querySelector('.ed-bloc__type')), obl: c(o.querySelector('.ed-bloc__obligatoire')), bouton: c(o.querySelector('.ed-poignee')),
                xObl: o.querySelector('.ed-bloc__obligatoire').getBoundingClientRect().left, xType: o.querySelector('.ed-bloc__type').getBoundingClientRect().left }; }""")
     verifier('obligatoire : alignée sur la ligne du type et des boutons', abs(centres['obl'] - centres['type']) <= 2 and abs(centres['obl'] - centres['bouton']) <= 2, centres)
     verifier('obligatoire : à droite du type', centres['xObl'] > centres['xType'] + 100, centres)
@@ -63,7 +63,7 @@ with sync_playwright() as p:
     verifier('propositions : pas de zone modifiable sur une question texte', pg.locator(f'.ed-bloc[data-id="{id_nom}"] [data-choix-inline]').count() == 0)
     service().locator('[data-choix-inline][data-index="0"]').click(); pg.keyboard.press('Control+A'); pg.keyboard.type('Accueil et orientation'); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
     verifier('propositions : renommée sur place', 'Accueil et orientation' in service().inner_text() and service().locator('[data-choix-inline]').count() == 2)
-    verifier('propositions : le panneau de droite suit', 'Accueil et orientation' in (pg.locator('#p-choix').input_value() if pg.locator('#p-choix').count() else ''), pg.locator('#p-choix').count())
+    verifier('propositions : les réglages du bloc suivent', 'Accueil et orientation' in (pg.locator('#p-choix').input_value() if pg.locator('#p-choix').count() else ''), pg.locator('#p-choix').count())
     service().locator('.ed-choix__ajouter').click(); pg.wait_for_timeout(300)
     verifier('propositions : une nouvelle est ajoutée et prête à être saisie', service().locator('[data-choix-inline]').count() == 3
              and pg.evaluate("document.activeElement && document.activeElement.hasAttribute('data-choix-inline')"))
@@ -82,10 +82,10 @@ with sync_playwright() as p:
     verifier('logique : présente sous les questions suivantes, désactivée', avis().locator('[data-logique]').count() == 1 and avis().locator('.ed-logique__ligne').count() == 0)
     avis().locator('label[for^="lg"]').first.click(); pg.wait_for_timeout(300)
     verifier('logique : activée, première règle « Afficher si »', avis().locator('.ed-logique__ligne').count() == 1 and 'Afficher si' in avis().locator('.ed-logique__ligne').inner_text())
-    verifier('logique : le bloc devient la sélection, le panneau de droite suit', 'est-choisi' in (avis().get_attribute('class') or '') and pg.locator('#p-libelle').input_value() == 'Avis')
+    verifier('logique : le bloc devient la sélection, ses réglages suivent', 'est-choisi' in (avis().get_attribute('class') or '') and pg.locator('#p-libelle').input_value() == 'Avis')
     avis().locator('select[data-rprop="element"]').select_option(id_service); pg.wait_for_timeout(300)
-    avis().locator('.ed-logique__valeur label', has_text='Accueil et orientation').click(); pg.wait_for_timeout(300)
-    verifier('logique : valeur cochée parmi les propositions', avis().locator('.ed-logique__valeur input:checked').count() == 1)
+    avis().locator('.ed-valeurs label', has_text='Accueil et orientation').click(); pg.wait_for_timeout(300)
+    verifier('logique : valeur cochée parmi les propositions', avis().locator('.ed-valeurs input:checked').count() == 1)
     avis().locator('[data-action="regle-ajouter"]').click(); pg.wait_for_timeout(300)
     verifier('logique : deuxième règle avec Et / Ou', avis().locator('.ed-logique__ligne').count() == 2 and avis().locator('.ed-logique__ligne').nth(1).locator('select[data-action="condition-mode"]').count() == 1)
     avis().locator('select[data-action="condition-mode"]').select_option('une'); pg.wait_for_timeout(300)
@@ -128,8 +128,35 @@ with sync_playwright() as p:
     # Glisser-déposer : le dernier bloc de la première étape avant le premier
     blocs = pg.locator('.ed-construction').first.locator('.ed-bloc')
     dernier = blocs.nth(blocs.count() - 1); id_dernier = dernier.get_attribute('data-id')
-    dernier.locator('.ed-poignee').drag_to(blocs.first, target_position={'x': 20, 'y': 5}); pg.wait_for_timeout(400)
+    # Fiches hautes : le glisser réel dépend du défilement, on rejoue les trois événements du navigateur sur le bloc source et la cible.
+    pg.evaluate("""([src, dst]) => {
+      const dt = new DataTransfer();
+      const s = document.querySelector('.ed-bloc[data-id="' + src + '"]'), d = document.querySelector('.ed-bloc[data-id="' + dst + '"]');
+      const r = d.getBoundingClientRect();
+      const ev = (n, cible, y) => cible.dispatchEvent(new DragEvent(n, { bubbles: true, cancelable: true, dataTransfer: dt, clientX: r.left + 20, clientY: y }));
+      ev('dragstart', s, 0); ev('dragover', d, r.top + 5); ev('drop', d, r.top + 5); ev('dragend', s, 0);
+    }""", [id_dernier, blocs.first.get_attribute('data-id')]); pg.wait_for_timeout(400)
     verifier('glisser-déposer : bloc déplacé en tête', pg.locator('.ed-construction').first.locator('.ed-bloc').first.get_attribute('data-id') == id_dernier)
+
+    # Déplacer après… : le premier bloc passe après le deuxième
+    ids_av = pg.evaluate("[...document.querySelectorAll('.ed-bloc')].map(b => b.dataset.id)")
+    pg.locator(f'.ed-bloc[data-id="{ids_av[0]}"] select[data-action="deplacer-apres"]').select_option(ids_av[1]); pg.wait_for_timeout(300)
+    ids_ap = pg.evaluate("[...document.querySelectorAll('.ed-bloc')].map(b => b.dataset.id)")
+    verifier('déplacer après : le bloc passe derrière le suivant', ids_ap[:2] == [ids_av[1], ids_av[0]], ids_ap)
+    verifier('construction : pied de fiche (numéro, flèches, déplacer, supprimer)', pg.locator('.ed-bloc').first.locator('.ed-bloc__numero, [data-action="monter-element"], [data-action="descendre-element"], select[data-action="deplacer-apres"], [data-action="supprimer-element"]').count() == 5)
+
+    # Logique : la cellule « valeur » a la même forme (libellé + contrôle de même hauteur) pour tous les types de question
+    pg.locator('.ed-bloc').nth(2).locator('.ed-bloc__rendu').click(); pg.wait_for_timeout(200)
+    blocs_n = pg.locator('.ed-bloc')
+    formes = []
+    for k in range(blocs_n.count()):
+        bl = blocs_n.nth(k)
+        if bl.locator('[data-action="logique-activer"]').count() == 0: continue
+        if not bl.locator('.ed-logique__ligne').count():
+            bl.locator('label[for^="lg"]').first.click(); pg.wait_for_timeout(200)
+        for cv in bl.locator('.ed-logique__ligne').all():
+            formes.append((cv.locator('.ed-champ').count(), cv.locator('.ed-champ__lib').count()))
+    verifier('logique : mêmes cellules (3 champs étiquetés) pour chaque règle, quel que soit le type', formes and all(f == (3, 3) for f in formes), formes)
 
     # Aperçu inchangé : aucun intitulé modifiable
     pg.locator('.cl-barre .cl-onglets label', has_text='Aperçu').click(); pg.wait_for_timeout(800)

@@ -264,62 +264,71 @@ body {
   margin-bottom: 0.25rem;
 }
 
+/* ---------- Mode Construction : pleine largeur, fiches façon éditeur de Démarche Numérique ---------- */
+
 .ed-grille--construction {
-  grid-template-columns: minmax(20rem, 3fr) minmax(18rem, 2fr);
+  display: block;
 }
 
-@media (max-width: 760px) {
-  .ed-grille--construction {
-    grid-template-columns: 1fr;
-  }
+.ed-grille--construction .ed-structure {
+  container-type: inline-size;
+  container-name: ed-struct;
+}
+
+.ed-aide-construction {
+  margin: 0 0 1rem;
+  color: var(--text-mention-grey);
 }
 
 .ed-construction .ed-construction__liste {
-  padding: 0.5rem 1rem;
+  padding: 0.5rem 0;
 }
 
 .ed-construction__description {
   padding: 0.5rem 1rem 0;
 }
 
-/* Un bloc : barre d'outils au-dessus, rendu DSFR dessous. */
+/* Une fiche : barre du type et « Obligatoire » en haut, rendu DSFR, réglages du bloc choisi, logique, pied. */
 .ed-bloc {
   display: block;
-  padding: 0.5rem 0.75rem 0.25rem;
-  border: 1px solid transparent;
-  border-bottom: 1px solid transparent;
+  padding: 1rem 1.5rem 0.5rem;
+  margin: 0 0 0.5rem;
+  background: var(--background-default-grey);
+  border: 1px solid var(--border-default-grey);
+  border-left: 4px solid var(--border-default-grey);
   cursor: pointer;
 }
 
 .ed-bloc:hover {
-  border-color: var(--border-default-grey);
+  border-color: var(--border-plain-grey);
+  border-left-color: var(--border-plain-grey);
 }
 
 .ed-bloc.est-choisi {
-  background: transparent;
-  border-color: var(--border-active-blue-france);
-  box-shadow: inset 3px 0 0 0 var(--border-active-blue-france);
+  background: var(--background-default-grey);
+  border-color: var(--border-default-grey);
+  border-left-color: var(--border-active-blue-france);
+  box-shadow: 0 2px 6px rgba(0, 0, 18, 0.16);
 }
 
 .ed-bloc__outils {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 0.5rem;
+  gap: 0.25rem 0.75rem;
+  min-height: 2rem;
   margin-bottom: 0.5rem;
   cursor: grab;
 }
 
 .ed-bloc__type {
   font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
   color: var(--text-mention-grey);
 }
 
-/* « Obligatoire » : à droite de la barre d'outils, centrée sur la même ligne que le type et les boutons. */
-.ed-bloc__outils {
-  min-height: 2rem;
-}
-
+/* « Obligatoire » : à droite de la barre, centrée sur la même ligne que le type. */
 #vue .ed-bloc__outils .ed-bloc__obligatoire.fr-checkbox-group:not(:last-child),
 #vue .ed-bloc__outils .ed-bloc__obligatoire.fr-checkbox-group {
   margin: 0 0 0 auto;
@@ -333,15 +342,6 @@ body {
   line-height: 1.5rem;
   padding-top: 0;
   padding-bottom: 0;
-}
-
-.ed-bloc__outils .ed-bloc__obligatoire + .ed-bloc__actions {
-  margin-left: 0.5rem;
-}
-
-.ed-bloc__actions {
-  margin-left: auto;
-  display: inline-flex;
 }
 
 /* Les champs du rendu ne se remplissent pas : c'est le rôle de l'Aperçu. */
@@ -359,7 +359,7 @@ body {
   margin-bottom: 0.5rem;
 }
 
-/* Intitulé modifiable sur place. */
+/* Intitulé et propositions modifiables sur place. */
 .ed-libelle-inline {
   cursor: text;
   outline: 1px dashed transparent;
@@ -377,31 +377,6 @@ body {
   background: var(--background-default-grey);
 }
 
-/* Insérer entre deux blocs. */
-.ed-inserer {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin: 0;
-}
-
-.ed-inserer__bouton {
-  opacity: 0.35;
-}
-
-.ed-inserer:hover .ed-inserer__bouton,
-.ed-inserer__bouton:focus,
-.ed-inserer.est-ouvert .ed-inserer__bouton {
-  opacity: 1;
-}
-
-.ed-inserer__menu {
-  width: 100%;
-  margin: 0.25rem 0 0.75rem;
-}
-
-/* Propositions modifiables sur place. */
 .ed-bloc__rendu .ed-choix__ligne {
   display: flex;
   align-items: center;
@@ -410,11 +385,6 @@ body {
 
 .ed-bloc__rendu .ed-choix__ligne > :first-child {
   flex: 0 1 auto;
-}
-
-.ed-choix__retirer,
-.ed-choix__ajouter {
-  pointer-events: auto;
 }
 
 .ed-bloc__rendu .ed-choix__retirer {
@@ -439,17 +409,121 @@ body {
   border-left: 3px solid var(--border-default-grey);
 }
 
-/* Logique conditionnelle sous la question (comme dans Démarche Numérique). */
+/* Réglages du bloc choisi : champs sur deux colonnes, libellés en capitales comme dans Démarche Numérique. */
+.ed-reglages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 0 1.5rem;
+  align-items: start;
+  margin: 1rem 0 0;
+  padding: 1rem 0 0;
+  border-top: 1px solid var(--border-default-grey);
+  cursor: default;
+}
+
+.ed-reglages[hidden] {
+  display: none;
+}
+
+.ed-reglages > h2,
+.ed-reglages > h3,
+.ed-reglages > p,
+.ed-reglages > .fr-checkbox-group,
+.ed-reglages > .fr-fieldset,
+.ed-reglages > .fr-toggle,
+.ed-reglages > .fr-input-group:has(textarea),
+.ed-reglages > .ed-section-titre {
+  grid-column: 1 / -1;
+}
+
+#vue .ed-reglages > h2 {
+  margin: 0 0 0.5rem;
+  font-size: 0.75rem !important;
+  font-weight: 700;
+  line-height: 1.5rem !important;
+  text-transform: uppercase;
+  color: var(--text-mention-grey);
+}
+
+.ed-reglages .fr-label,
+.ed-reglages .fr-fieldset__legend {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.ed-reglages .fr-checkbox-group .fr-label {
+  font-size: 0.875rem;
+  font-weight: 400;
+  text-transform: none;
+}
+
+.ed-reglages .fr-hint-text {
+  font-weight: 400;
+  text-transform: none;
+}
+
+/* Étiquette, puis champ, puis aide en dessous : les champs d'une même ligne restent alignés. */
+.ed-reglages .fr-input-group,
+.ed-reglages .fr-select-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.ed-reglages .fr-input-group > .fr-label,
+.ed-reglages .fr-select-group > .fr-label {
+  display: contents;
+}
+
+.ed-reglages .fr-input-group > .fr-label > .fr-hint-text,
+.ed-reglages .fr-select-group > .fr-label > .fr-hint-text {
+  order: 3;
+  margin-top: 0.25rem;
+}
+
+.ed-reglages .fr-input-group > .fr-input,
+.ed-reglages .fr-select-group > .fr-select {
+  order: 2;
+  margin-top: 0.5rem;
+}
+
+#vue .ed-reglages .fr-input-group,
+#vue .ed-reglages .fr-select-group,
+#vue .ed-reglages .fr-checkbox-group {
+  margin-bottom: 1rem;
+}
+
+.ed-reglages--etape {
+  margin: 0;
+  padding: 1rem 1.5rem;
+  border-top: 0;
+  border-bottom: 1px solid var(--border-default-grey);
+}
+
+/* Logique conditionnelle sous la question. */
 .ed-logique {
-  margin: 0.75rem 0 0.5rem;
-  padding: 0.5rem 0.75rem;
-  border-top: 1px dashed var(--border-default-grey);
+  margin: 1rem 0 0.5rem;
+  padding: 0.75rem 0 0;
+  border-top: 1px solid var(--border-default-grey);
   cursor: default;
 }
 
 .ed-logique.est-actif {
-  border-left: 3px solid var(--border-plain-purple-glycine, #a558a0);
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border-default-grey);
+  border-left: 4px solid var(--border-plain-purple-glycine, #a558a0);
   background: var(--background-alt-grey);
+}
+
+.ed-etape > .ed-logique {
+  margin: 0;
+  padding: 0.75rem 1.5rem;
+  border-top: 0;
+  border-bottom: 1px solid var(--border-default-grey);
+}
+
+.ed-etape > .ed-logique.est-actif {
+  border-left: 4px solid var(--border-plain-purple-glycine, #a558a0);
 }
 
 .ed-logique__entete {
@@ -460,69 +534,166 @@ body {
 }
 
 .ed-logique__titre {
-  font-size: 0.875rem;
+  font-size: 0.75rem;
   font-weight: 700;
+  text-transform: uppercase;
 }
 
 .ed-logique__entete .fr-toggle {
   margin-left: auto;
 }
 
-.ed-logique__ligne {
-  display: grid;
-  grid-template-columns: 5.5rem minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
-  gap: 0.5rem;
-  align-items: start;
-  margin-top: 0.5rem;
-}
-
-#vue .ed-logique .ed-logique__ligne .fr-select-group:not(:last-child),
-#vue .ed-logique .ed-logique__ligne .fr-input-group:not(:last-child),
-#vue .ed-logique .ed-logique__ligne .fr-checkbox-group:not(:last-child),
-.ed-logique__ligne .fr-fieldset {
-  margin: 0;
-}
-
 #vue .ed-logique .ed-logique__entete .fr-toggle:not(:last-child) {
   margin-bottom: 0;
-}
-
-.ed-logique__si {
-  padding-top: 0.5rem;
-  font-size: 0.875rem;
-}
-
-.ed-logique__valeur .ed-regle__valeurs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 1rem;
-}
-
-.ed-logique__valeur .fr-fieldset__legend {
-  padding: 0;
-  margin: 0 0 0.25rem;
 }
 
 .ed-logique .fr-toggle__label {
   font-size: 0.875rem;
 }
 
-.ed-logique__valeur {
+.ed-champ {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
   min-width: 0;
+}
+
+.ed-champ__lib {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-default-grey);
+}
+
+.ed-logique__ligne {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.3fr) 2.5rem;
+  gap: 0.5rem 0.75rem;
+  align-items: start;
+  margin-top: 0.75rem;
+}
+
+.ed-logique__cv {
+  display: contents;
+}
+
+.ed-logique__si {
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+  margin-top: 1.375rem;
+  font-size: 0.875rem;
+}
+
+.ed-logique__retirer {
+  grid-column: 5;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+  margin-top: 1.375rem;
+}
+
+.ed-logique .fr-select,
+.ed-logique .fr-input {
+  width: 100%;
+  min-height: 2.5rem;
+  margin-top: 0;
+}
+
+/* Valeurs d'une question à choix : cases dans un cadre, de la même largeur qu'un champ. */
+.ed-valeurs {
+  min-height: 2.5rem;
+  max-height: 10rem;
+  overflow: auto;
+  padding: 0.5rem 0.75rem;
+  background: var(--background-default-grey);
+  border: 1px solid var(--border-default-grey);
+  border-bottom: 2px solid var(--border-plain-grey);
+  border-radius: 0.25rem 0.25rem 0 0;
+}
+
+#vue .ed-valeurs .fr-checkbox-group:not(:last-child),
+#vue .ed-valeurs .fr-checkbox-group {
+  margin: 0 0 0.25rem;
 }
 
 .ed-logique__pied {
   display: flex;
   justify-content: flex-end;
-  margin-top: 0.5rem;
+  margin-top: 0.75rem;
 }
 
-@media (max-width: 900px) {
+/* Fiche étroite : question, puis condition et valeur sur la ligne dessous. */
+@container ed-struct (max-width: 46rem) {
   .ed-logique__ligne {
-    grid-template-columns: 1fr;
+    grid-template-columns: 5.5rem minmax(0, 1fr) 2.5rem;
+  }
+
+  .ed-logique__retirer {
+    grid-column: 3;
+  }
+
+  .ed-logique__cv {
+    display: grid;
+    grid-column: 2 / -1;
+    grid-row: 2;
+    grid-template-columns: minmax(7rem, 0.9fr) minmax(0, 1.1fr);
+    gap: 0.5rem 0.75rem;
+    align-items: start;
   }
 }
 
-.ed-logique__valeur .ed-regle__valeurs > * {
-  flex: 0 0 auto;
+/* Pied de la fiche : numéro, Monter, Descendre, Déplacer après, Retirer. */
+.ed-bloc__pied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin: 0.75rem -1.5rem 0;
+  padding: 0.5rem 1.5rem;
+  border-top: 1px solid var(--border-default-grey);
+  cursor: default;
+}
+
+.ed-bloc__numero {
+  min-width: 1.5rem;
+  font-weight: 700;
+}
+
+.ed-bloc__deplacer {
+  min-width: 12rem;
+  max-width: 20rem;
+}
+
+.ed-bloc__deplacer .fr-select {
+  margin-top: 0;
+}
+
+.ed-bloc__supprimer {
+  margin-left: auto;
+}
+
+/* Insérer entre deux fiches. */
+.ed-inserer {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+}
+
+.ed-inserer__bouton {
+  opacity: 0.35;
+}
+
+.ed-inserer:hover .ed-inserer__bouton,
+.ed-inserer__bouton:focus,
+.ed-inserer.est-ouvert .ed-inserer__bouton {
+  opacity: 1;
+}
+
+.ed-inserer__menu {
+  width: 100%;
+  margin: 0.25rem 0 0.75rem;
 }

@@ -495,9 +495,7 @@
   }
 
   function htmlCondition(obj) {
-    if (modeQuestions() === "construction") {
-      return "<h3 class=\"fr-h6 ed-section-titre\">Logique conditionnelle</h3><p class=\"fr-text--sm\">Elle se règle directement sous " + (E.selection.type === "etape" ? "le titre de l'étape" : "la question") + ", dans le questionnaire.</p>";
-    }
+    if (modeQuestions() === "construction") { return ""; }
     var avant = questionsAvant(E.selection);
     var cond = obj.condition;
     var actif = !!(cond && cond.regles);
@@ -546,6 +544,33 @@
 
   // Logique conditionnelle sous la question ou l'étape (comme l'éditeur de Démarche Numérique) :
   // bascule, puis une ligne par règle : « Afficher si » / « Et » / « Ou », question, condition, valeur.
+  // Chaque cellule porte son libellé en capitales ; la valeur est un champ, une liste déroulante ou une liste de cases dans un cadre.
+  function champLogique(libelle, id, controle, idLibelle) {
+    return "<div class=\"ed-champ\"><" + (idLibelle ? "span id=\"" + idLibelle + "\"" : "label for=\"" + id + "\"") + " class=\"ed-champ__lib\">" + libelle + "</" + (idLibelle ? "span" : "label") + ">" + controle + "</div>";
+  }
+
+  function htmlValeurLogique(regle, i, cible, pref) {
+    if (!cible || M.OPERATEURS_SANS_VALEUR.indexOf(regle.operateur) >= 0) { return ""; }
+    var fam = M.famille(typeElement(cible));
+    var id = pref + "r" + i + "-valeur";
+    var liste = M.OPERATEURS_LISTE.indexOf(regle.operateur) >= 0;
+    if ((fam === "choix" || fam === "choix_multiple") && liste) {
+      var choisies = Array.isArray(regle.valeur) ? regle.valeur : (regle.valeur ? [regle.valeur] : []);
+      var choix = choixElement(cible);
+      var contenu = choix.length ? choix.map(function (c, k) {
+        var idc = pref + "r" + i + "-v" + k;
+        return "<div class=\"fr-checkbox-group fr-checkbox-group--sm\"><input type=\"checkbox\" id=\"" + idc + "\" data-regle=\"" + i +
+          "\" data-rprop=\"valeur-liste\" value=\"" + esc(c) + "\"" + (choisies.indexOf(c) >= 0 ? " checked" : "") +
+          "><label class=\"fr-label\" for=\"" + idc + "\">" + esc(c) + "</label></div>";
+      }).join("") : "<p class=\"fr-text--sm fr-mb-0\">Cette question n'a pas encore de propositions.</p>";
+      return champLogique("Valeurs", id, "<div class=\"ed-valeurs\" role=\"group\" aria-labelledby=\"" + id + "-l\">" + contenu + "</div>", id + "-l");
+    }
+    var type = fam === "nombre" ? "number" : (fam === "date" ? "date" : "text");
+    var valeur = Array.isArray(regle.valeur) ? regle.valeur.join(" ; ") : (regle.valeur === undefined || regle.valeur === null ? "" : regle.valeur);
+    return champLogique("Valeur", id, "<input class=\"fr-input\" type=\"" + type + "\" id=\"" + id + "\" data-regle=\"" + i + "\" data-rprop=\"valeur\" value=\"" + esc(valeur) + "\"" +
+      (liste ? " placeholder=\"Séparées par un point-virgule\"" : "") + ">");
+  }
+
   function htmlLogique(obj, type) {
     var sel = { type: type, id: obj.id };
     var pref = "lg" + obj.id + "-";
@@ -565,19 +590,20 @@
       var ops = M.OPERATEURS_PAR_FAMILLE[fam] || [];
       html += "<div class=\"ed-logique__ligne\">";
       html += i === 0 ? "<span class=\"ed-logique__si\">Afficher si</span>" :
-        "<div class=\"fr-select-group ed-logique__si\"><label class=\"fr-sr-only\" for=\"" + pref + "mode" + i + "\">Combiner avec la règle précédente</label>" +
+        "<div class=\"ed-logique__si\"><label class=\"fr-sr-only\" for=\"" + pref + "mode" + i + "\">Combiner avec la règle précédente</label>" +
         "<select class=\"fr-select\" id=\"" + pref + "mode" + i + "\" data-action=\"condition-mode\">" +
         "<option value=\"toutes\"" + (cond.mode !== "une" ? " selected" : "") + ">Et</option>" +
         "<option value=\"une\"" + (cond.mode === "une" ? " selected" : "") + ">Ou</option></select></div>";
-      html += "<div class=\"fr-select-group\"><label class=\"fr-sr-only\" for=\"" + pref + "r" + i + "-q\">Règle " + (i + 1) + " : question</label>" +
+      html += champLogique("Question visée", pref + "r" + i + "-q",
         "<select class=\"fr-select\" id=\"" + pref + "r" + i + "-q\" data-regle=\"" + i + "\" data-rprop=\"element\">" +
         (cible ? "" : "<option value=\"\" selected>Choisir une question</option>") +
-        avant.map(function (q) { return "<option value=\"" + q.id + "\"" + (q.id === regle.element ? " selected" : "") + ">" + esc(q.libelle || q.colonne) + "</option>"; }).join("") + "</select></div>";
-      html += "<div class=\"fr-select-group\"><label class=\"fr-sr-only\" for=\"" + pref + "r" + i + "-op\">Règle " + (i + 1) + " : condition</label>" +
-        "<select class=\"fr-select\" id=\"" + pref + "r" + i + "-op\" data-regle=\"" + i + "\" data-rprop=\"operateur\">" +
-        ops.map(function (op) { return "<option value=\"" + op + "\"" + (op === regle.operateur ? " selected" : "") + ">" + esc(M.OPERATEURS[op]) + "</option>"; }).join("") + "</select></div>";
-      html += "<div class=\"ed-logique__valeur\">" + htmlValeurRegle(regle, i, cible, pref) + "</div>";
-      html += htmlBoutonIcone("regle-supprimer", "fr-icon-delete-line", "Supprimer la règle " + (i + 1), "data-regle=\"" + i + "\"");
+        avant.map(function (q) { return "<option value=\"" + q.id + "\"" + (q.id === regle.element ? " selected" : "") + ">" + esc(q.libelle || q.colonne) + "</option>"; }).join("") + "</select>");
+      html += "<div class=\"ed-logique__cv\">" +
+        champLogique("Condition", pref + "r" + i + "-op",
+          "<select class=\"fr-select\" id=\"" + pref + "r" + i + "-op\" data-regle=\"" + i + "\" data-rprop=\"operateur\">" +
+          ops.map(function (op) { return "<option value=\"" + op + "\"" + (op === regle.operateur ? " selected" : "") + ">" + esc(M.OPERATEURS[op]) + "</option>"; }).join("") + "</select>") +
+        htmlValeurLogique(regle, i, cible, pref) + "</div>";
+      html += "<div class=\"ed-logique__retirer\">" + htmlBoutonIcone("regle-supprimer", "fr-icon-delete-line", "Supprimer la règle " + (i + 1), "data-regle=\"" + i + "\"") + "</div>";
       html += "</div>";
     });
     html += "<div class=\"ed-logique__pied\"><button type=\"button\" class=\"fr-btn fr-btn--sm fr-btn--tertiary fr-icon-add-line fr-btn--icon-left\" data-action=\"regle-ajouter\">Ajouter une condition</button></div>";
@@ -654,7 +680,7 @@
         "Colonne Grist : <code>" + esc(obj.colonne) + "</code> · " + esc(NOMS_FAMILLES[fam]) + " (" + esc(type) + ")") + "</p>";
       html += champTexte("libelle", "Intitulé de la question", obj.libelle || "");
       html += champTexte("aide", "Texte d'aide", obj.aide || "", { aide: "Facultatif. S'affiche sous l'intitulé." });
-      html += champCase("obligatoire", "Réponse obligatoire", !!obj.obligatoire,
+      if (modeQuestions() !== "construction") html += champCase("obligatoire", "Réponse obligatoire", !!obj.obligatoire,
         fam === "booleen" && obj.affichage !== "ouinon" ? "La case devra être cochée." : "S'applique seulement si la question est affichée.");
       html += champSelect("prerempli", "Si la réponse est préremplie par l'adresse", obj.prerempli || "modifiable", [
         ["modifiable", "Modifiable par la personne"], ["fige", "Affichée, non modifiable"], ["masquee", "Masquée (la valeur est quand même envoyée)"]],
@@ -760,14 +786,14 @@
     return "<div class=\"ed-bascule\"><fieldset class=\"fr-segmented fr-segmented--sm\"><legend class=\"fr-segmented__legend\">Affichage des questions</legend>" +
       "<div class=\"fr-segmented__elements\">" + choix("liste", "Liste", "fr-icon-list-unordered") + choix("construction", "Construction", "fr-icon-edit-line") + "</div></fieldset>" +
       "<p class=\"fr-text--xs fr-mb-0\">" + (m === "construction" ?
-        "Le questionnaire tel qu'il s'affichera : cliquez un intitulé pour le renommer, cochez « Obligatoire », glissez un bloc pour le déplacer, « + » pour insérer. Les autres réglages restent dans le panneau de droite." :
+        "Le questionnaire tel qu'il s'affichera, pleine largeur : cliquez un intitulé ou une proposition pour la renommer, cochez « Obligatoire », glissez un bloc ou utilisez « Déplacer après », « + » pour insérer. Cliquez un élément pour ouvrir ses réglages dans sa fiche." :
         "Vue condensée : type, caractère obligatoire et conditions de chaque élément.") + "</p></div>";
   }
   function afficherQuestions() {
     var vue = $("#vue");
     var construction = modeQuestions() === "construction";
     vue.innerHTML = htmlBascule() + "<div class=\"ed-grille" + (construction ? " ed-grille--construction" : "") + "\"><div class=\"ed-structure\" id=\"structure\"></div>" +
-      "<div class=\"ed-panneau ed-proprietes\" id=\"proprietes\"></div></div>";
+      (construction ? "" : "<div class=\"ed-panneau ed-proprietes\" id=\"proprietes\"></div>") + "</div>";
     rafraichirStructure();
     rafraichirProprietes();
   }
@@ -775,8 +801,29 @@
   function rafraichirStructure() {
     var s = $("#structure");
     if (!s) { return; }
-    if (modeQuestions() === "construction") { s.innerHTML = htmlConstruction(); monterRendus(s); }
+    if (modeQuestions() === "construction") {
+      // Le focus (et la position du curseur) est rendu au champ qu'on était en train de remplir.
+      var actif = document.activeElement, memoire = null;
+      if (actif && actif.id && s.contains(actif)) { memoire = { id: actif.id, debut: actif.selectionStart, fin: actif.selectionEnd }; }
+      var defil = window.scrollY;
+      s.innerHTML = htmlConstruction(); monterRendus(s); monterReglages();
+      if (memoire) {
+        var retour = document.getElementById(memoire.id);
+        if (retour) {
+          try { retour.focus({ preventScroll: true }); if (memoire.debut !== null && memoire.debut !== undefined && retour.setSelectionRange) { retour.setSelectionRange(memoire.debut, memoire.fin); } } catch (e) { /* champ sans sélection */ }
+        }
+      }
+      if (window.scrollY !== defil) { window.scrollTo(0, defil); }
+    }
     else { s.innerHTML = htmlStructure(); }
+  }
+
+  // Mode Construction : les réglages de l'élément (ou de l'étape) choisi s'affichent dans sa fiche.
+  function monterReglages() {
+    Array.prototype.forEach.call(document.querySelectorAll("#structure [data-reglages]"), function (z) { z.hidden = true; z.innerHTML = ""; });
+    if (!E.selection) { return; }
+    var z = document.querySelector("#structure [data-reglages=\"" + E.selection.id + "\"]");
+    if (z) { z.hidden = false; z.innerHTML = htmlProprietes(); }
   }
 
   function marquerChoisi(id) {
@@ -814,9 +861,27 @@
       (ouvert ? htmlMenuAjout(etape, position) : "") + "</li>";
   }
 
-  // Mode Construction : chaque étape, puis chaque élément rendu au DSFR avec sa barre d'outils.
+  // Mode Construction, pleine largeur comme l'éditeur de Démarche Numérique : une fiche par élément,
+  // le questionnaire rendu au DSFR, les réglages du bloc choisi dans la fiche, la logique conditionnelle dessous,
+  // puis un pied avec le numéro, Monter / Descendre, « Déplacer après » et Retirer.
+  function htmlDeplacerApres(el) {
+    var html = "<option value=\"\" selected>Déplacer après…</option>";
+    E.config.etapes.forEach(function (et, i) {
+      html += "<option value=\"debut:" + et.id + "\">Début de l'étape " + (i + 1) + "</option>";
+      (et.elements || []).forEach(function (x) {
+        if (x.id === el.id) { return; }
+        html += "<option value=\"" + x.id + "\">Étape " + (i + 1) + " · " + esc(libelleElement(x)) + "</option>";
+      });
+    });
+    return "<div class=\"ed-bloc__deplacer\"><label class=\"fr-sr-only\" for=\"dep-" + el.id + "\">Déplacer « " + esc(libelleElement(el)) + " » après</label>" +
+      "<select class=\"fr-select\" id=\"dep-" + el.id + "\" data-action=\"deplacer-apres\" data-id=\"" + el.id + "\">" + html + "</select></div>";
+  }
+
   function htmlConstruction() {
     var html = "";
+    if (!E.selection) {
+      html += "<p class=\"fr-text--sm ed-aide-construction\">Cliquez un élément pour régler ses options (aide, présentation, valeur par défaut…). Les intitulés et les propositions se modifient directement dans le questionnaire.</p>";
+    }
     E.config.etapes.forEach(function (etape, i) {
       var choisie = E.selection && E.selection.type === "etape" && E.selection.id === etape.id;
       html += "<div class=\"ed-etape ed-construction" + (choisie ? " est-choisi" : "") + "\" data-etape=\"" + etape.id + "\">";
@@ -829,6 +894,7 @@
         htmlBoutonIcone("descendre-etape", "fr-icon-arrow-down-line", "Descendre l'étape", "data-id=\"" + etape.id + "\"" + (i === E.config.etapes.length - 1 ? " disabled" : "")) +
         htmlBoutonIcone("supprimer-etape", "fr-icon-delete-line", "Supprimer l'étape", "data-id=\"" + etape.id + "\"") +
         "</div>";
+      html += "<div class=\"ed-reglages ed-reglages--etape\" data-reglages=\"" + etape.id + "\" hidden></div>";
       if (etape.description) { html += "<div class=\"qd-etape-description ed-construction__description\" data-description=\"" + etape.id + "\"></div>"; }
       html += htmlLogique(etape, "etape");
       html += "<ol class=\"ed-liste ed-construction__liste\" data-etape=\"" + etape.id + "\">";
@@ -850,12 +916,17 @@
           badges +
           (obligatoirePossible ? "<div class=\"fr-checkbox-group fr-checkbox-group--sm ed-bloc__obligatoire\"><input type=\"checkbox\" id=\"ob-" + el.id + "\" data-obligatoire=\"" + el.id + "\"" + (el.obligatoire ? " checked" : "") + ">" +
             "<label class=\"fr-label\" for=\"ob-" + el.id + "\">Obligatoire</label></div>" : "") +
-          "<span class=\"ed-bloc__actions\">" +
+          "</div>" +
+          "<div class=\"ed-bloc__rendu\" data-rendu=\"" + el.id + "\"></div>" +
+          "<div class=\"ed-reglages\" data-reglages=\"" + el.id + "\" hidden></div>" +
+          htmlLogique(el, "element") +
+          "<div class=\"ed-bloc__pied\">" +
+          "<span class=\"ed-bloc__numero\" title=\"Position dans l'étape\">" + (k + 1) + "</span>" +
           htmlBoutonIcone("monter-element", "fr-icon-arrow-up-line", "Monter", "data-id=\"" + el.id + "\"") +
           htmlBoutonIcone("descendre-element", "fr-icon-arrow-down-line", "Descendre", "data-id=\"" + el.id + "\"") +
-          htmlBoutonIcone("supprimer-element", "fr-icon-delete-line", "Retirer du questionnaire", "data-id=\"" + el.id + "\"") +
-          "</span></div>" +
-          "<div class=\"ed-bloc__rendu\" data-rendu=\"" + el.id + "\"></div>" + htmlLogique(el, "element") + "</li>";
+          htmlDeplacerApres(el) +
+          "<span class=\"ed-bloc__supprimer\">" + htmlBoutonIcone("supprimer-element", "fr-icon-delete-line", "Retirer du questionnaire", "data-id=\"" + el.id + "\"") + "</span>" +
+          "</div></li>";
       });
       html += htmlInserer(etape, els.length);
       html += "</ol></div>";
@@ -1063,6 +1134,7 @@
   }
 
   function rafraichirProprietes() {
+    if (modeQuestions() === "construction") { monterReglages(); return; }
     var p = $("#proprietes");
     if (p) { p.innerHTML = htmlProprietes(); }
   }
@@ -1621,7 +1693,7 @@
 
     // Mode Construction : choisir un bloc ne redessine pas le questionnaire (un intitulé peut être en cours de saisie).
     if (action === "choisir-element" && E.modeQuestions === "construction") {
-      if (ev.target.closest("[data-libelle-inline]")) { E.selection = { type: "element", id: id }; marquerChoisi(id); rafraichirProprietes(); return; }
+      if (E.selection && E.selection.type === "element" && E.selection.id === id) { return; }
       E.selection = { type: "element", id: id }; marquerChoisi(id); rafraichirProprietes(); return;
     }
     if (action === "inserer") {
@@ -1775,6 +1847,25 @@
       return;
     }
 
+    // Mode Construction : « Déplacer après… »
+    if (t.getAttribute("data-action") === "deplacer-apres") {
+      if (!finale || !t.value) { return; }
+      var elD = M.trouverElement(E.config, t.getAttribute("data-id"));
+      var srcD = etapeDeLElement(t.getAttribute("data-id"));
+      if (!elD || !srcD) { return; }
+      srcD.elements.splice(srcD.elements.indexOf(elD), 1);
+      var destD, posD;
+      if (t.value.indexOf("debut:") === 0) { destD = trouverEtape(t.value.slice(6)); posD = 0; }
+      else { destD = etapeDeLElement(t.value); posD = destD.elements.findIndex(function (x) { return x.id === t.value; }) + 1; }
+      destD.elements = destD.elements || [];
+      destD.elements.splice(posD, 0, elD);
+      E.selection = { type: "element", id: elD.id };
+      marquerModifie(true);
+      rafraichirStructure();
+      message("info", "« " + libelleElement(elD) + " » déplacé. Vérifiez les conditions qui en dépendent.");
+      return;
+    }
+
     // Ajout de question
     if (t.getAttribute("data-action") === "ajouter-question") {
       if (finale && t.value) {
@@ -1908,8 +1999,9 @@
       // Saisie de texte : on ne remplace que l'intitulé, pour ne pas perdre un clic en cours sur un bouton voisin.
       var libelleListe = document.querySelector(".ed-item.est-choisi .ed-item__libelle");
       if (libelleListe) { libelleListe.textContent = libelleElement(o); }
-      // Mode Construction : le questionnaire suit la saisie, après une courte pause.
-      if (E.modeQuestions === "construction") {
+      // Mode Construction : le questionnaire suit la saisie, à la sortie du champ.
+      if (E.modeQuestions === "construction" && finale) { clearTimeout(E.minuteurConstruction); rafraichirStructure(); }
+      else if (E.modeQuestions === "construction") {
         clearTimeout(E.minuteurConstruction);
         E.minuteurConstruction = setTimeout(function () {
           var a = document.activeElement;
@@ -2012,7 +2104,7 @@
   document.addEventListener("mousedown", function (ev) {
     var t = ev.target;
     var bloc = t && t.closest && t.closest(".ed-bloc");
-    if (bloc) { bloc.draggable = !(t.closest("[data-libelle-inline], [data-choix-inline], [data-logique]")); }
+    if (bloc) { bloc.draggable = !(t.closest("[data-libelle-inline], [data-choix-inline], [data-logique], [data-reglages], .ed-bloc__pied")); }
   });
   document.addEventListener("keydown", function (ev) {
     var t = ev.target;

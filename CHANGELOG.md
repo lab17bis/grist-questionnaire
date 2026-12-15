@@ -2,6 +2,9 @@
 
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
+## 2026-12-15 (mode Construction pleine page)
+- Mode Construction **pleine largeur, sans volet de droite**, façon éditeur de Démarche Numérique : une fiche par élément (barre du type et *Obligatoire* en haut, rendu DSFR, réglages ouverts dans la fiche choisie, logique conditionnelle, pied avec numéro, ↑ ↓, *Déplacer après…* et suppression). Libellés en capitales, champs gris. Logique refaite : mêmes trois cellules (question visée, condition, valeur) pour tous les types de question, valeurs d'une question à choix en cases dans un cadre, mise en page qui se replie sur deux lignes quand la fiche est étroite. La vue Liste est inchangée.
+
 ## 2026-12-15 (mode Construction, suite)
 - Mode Construction : **propositions modifiables sur place** (renommer, retirer, ajouter ; les règles, la réponse par défaut, le choix exclusif et les points suivent) ; **logique conditionnelle sous chaque question et sous chaque étape**, à la manière de l'éditeur de Démarche Numérique (bascule, lignes *Afficher si* / *Et* / *Ou*, question, condition, valeur, *Ajouter une condition*) ; case *Obligatoire* alignée à droite de la barre du bloc. La vue Liste garde la logique dans le panneau de droite ; en Construction, le panneau renvoie à la section placée sous la question.
 
