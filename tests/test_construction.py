@@ -47,6 +47,73 @@ with sync_playwright() as p:
     pg.locator(f'label[for="ob-{ident}"]').click(); pg.wait_for_timeout(300)
     verifier('obligatoire : case cochée et bloc choisi', pg.locator(f'#ob-{ident}').is_checked() and 'est-choisi' in (pg.locator(f'.ed-bloc[data-id="{ident}"]').get_attribute('class') or ''))
 
+
+    # Case « Obligatoire » : sur la même ligne que le type et les boutons, à droite
+    centres = pg.evaluate("""() => { const o = document.querySelector('.ed-bloc .ed-bloc__outils'); const c = e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
+      return { type: c(o.querySelector('.ed-bloc__type')), obl: c(o.querySelector('.ed-bloc__obligatoire')), bouton: c(o.querySelector('.ed-bloc__actions button')),
+               xObl: o.querySelector('.ed-bloc__obligatoire').getBoundingClientRect().left, xType: o.querySelector('.ed-bloc__type').getBoundingClientRect().left }; }""")
+    verifier('obligatoire : alignée sur la ligne du type et des boutons', abs(centres['obl'] - centres['type']) <= 2 and abs(centres['obl'] - centres['bouton']) <= 2, centres)
+    verifier('obligatoire : à droite du type', centres['xObl'] > centres['xType'] + 100, centres)
+
+    # Propositions modifiables sur place (Service : Accueil, Examens)
+    ids = pg.evaluate("[...document.querySelectorAll('.ed-bloc')].map(b => b.dataset.id)")
+    id_nom, id_service, id_avis = ids[0], ids[1], ids[2]
+    service = lambda: pg.locator(f'.ed-bloc[data-id="{id_service}"]')
+    verifier('propositions : une zone modifiable par proposition', service().locator('[data-choix-inline]').count() == 2, service().locator('[data-choix-inline]').count())
+    verifier('propositions : pas de zone modifiable sur une question texte', pg.locator(f'.ed-bloc[data-id="{id_nom}"] [data-choix-inline]').count() == 0)
+    service().locator('[data-choix-inline][data-index="0"]').click(); pg.keyboard.press('Control+A'); pg.keyboard.type('Accueil et orientation'); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
+    verifier('propositions : renommée sur place', 'Accueil et orientation' in service().inner_text() and service().locator('[data-choix-inline]').count() == 2)
+    verifier('propositions : le panneau de droite suit', 'Accueil et orientation' in (pg.locator('#p-choix').input_value() if pg.locator('#p-choix').count() else ''), pg.locator('#p-choix').count())
+    service().locator('.ed-choix__ajouter').click(); pg.wait_for_timeout(300)
+    verifier('propositions : une nouvelle est ajoutée et prête à être saisie', service().locator('[data-choix-inline]').count() == 3
+             and pg.evaluate("document.activeElement && document.activeElement.hasAttribute('data-choix-inline')"))
+    pg.keyboard.type('Orientation'); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
+    verifier('propositions : nouvelle proposition nommée', 'Orientation' in service().inner_text())
+    service().locator('[data-choix-inline][data-index="1"]').hover()
+    service().locator('.ed-choix__retirer').nth(1).click(); pg.wait_for_timeout(300)
+    verifier('propositions : retirée', service().locator('[data-choix-inline]').count() == 2 and 'Examens' not in service().inner_text())
+    # doublon refusé
+    service().locator('[data-choix-inline][data-index="1"]').click(); pg.keyboard.press('Control+A'); pg.keyboard.type('Accueil et orientation'); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
+    verifier('propositions : un doublon est refusé', service().locator('[data-choix-inline]').all_inner_texts() == ['Accueil et orientation', 'Orientation'], service().locator('[data-choix-inline]').all_inner_texts())
+
+    # Logique conditionnelle sous la question (la première question n'en a pas : rien ne la précède)
+    verifier('logique : absente sous la première question', pg.locator(f'.ed-bloc[data-id="{id_nom}"] [data-logique]').count() == 0)
+    avis = lambda: pg.locator(f'.ed-bloc[data-id="{id_avis}"]')
+    verifier('logique : présente sous les questions suivantes, désactivée', avis().locator('[data-logique]').count() == 1 and avis().locator('.ed-logique__ligne').count() == 0)
+    avis().locator('label[for^="lg"]').first.click(); pg.wait_for_timeout(300)
+    verifier('logique : activée, première règle « Afficher si »', avis().locator('.ed-logique__ligne').count() == 1 and 'Afficher si' in avis().locator('.ed-logique__ligne').inner_text())
+    verifier('logique : le bloc devient la sélection, le panneau de droite suit', 'est-choisi' in (avis().get_attribute('class') or '') and pg.locator('#p-libelle').input_value() == 'Avis')
+    avis().locator('select[data-rprop="element"]').select_option(id_service); pg.wait_for_timeout(300)
+    avis().locator('.ed-logique__valeur label', has_text='Accueil et orientation').click(); pg.wait_for_timeout(300)
+    verifier('logique : valeur cochée parmi les propositions', avis().locator('.ed-logique__valeur input:checked').count() == 1)
+    avis().locator('[data-action="regle-ajouter"]').click(); pg.wait_for_timeout(300)
+    verifier('logique : deuxième règle avec Et / Ou', avis().locator('.ed-logique__ligne').count() == 2 and avis().locator('.ed-logique__ligne').nth(1).locator('select[data-action="condition-mode"]').count() == 1)
+    avis().locator('select[data-action="condition-mode"]').select_option('une'); pg.wait_for_timeout(300)
+    verifier('logique : mode Ou gardé', avis().locator('select[data-action="condition-mode"]').input_value() == 'une')
+    avis().locator('[data-action="regle-supprimer"]').nth(1).click(); pg.wait_for_timeout(300)
+    verifier('logique : règle supprimée', avis().locator('.ed-logique__ligne').count() == 1)
+    verifier('logique : badge Conditionnelle', avis().locator('.fr-badge', has_text='Conditionnelle').count() == 1)
+    verifier('logique : identifiants uniques', pg.evaluate("(() => { const ids = [...document.querySelectorAll('[id]')].map(e => e.id); return ids.length === new Set(ids).size; })()"))
+    # renommer la proposition visée : la règle suit
+    service().locator('[data-choix-inline][data-index="0"]').click(); pg.keyboard.press('Control+A'); pg.keyboard.type('Accueil'); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
+    pg.locator('#enregistrer').click(); pg.wait_for_timeout(700)
+    c = cfg(); el_avis = [e for e in elements(c) if e['id'] == id_avis][0]; el_service = [e for e in elements(c) if e['id'] == id_service][0]
+    regle = (el_avis.get('condition') or {}).get('regles', [{}])[0]
+    verifier('enregistré : la règle suit la proposition renommée', regle.get('element') == id_service and regle.get('valeur') == ['Accueil'], regle)
+    verifier('enregistré : choix de la question', el_service.get('choix') == ['Accueil', 'Orientation'], el_service.get('choix'))
+    ch = json.loads(pg.evaluate("window.MOCK.tables.T.colonnes.Service.widgetOptions")).get('choices')
+    verifier('enregistré : liste de choix de la colonne Grist mise à jour', ch == ['Accueil', 'Orientation'], ch)
+    # étape : logique sous le titre de l'étape (rien ne la précède : absente pour la première étape)
+    verifier('logique : absente sous la première étape', pg.locator('.ed-construction').first.locator('> [data-logique]').count() == 0)
+
+    pg.locator('[data-action="ajouter-etape"]').click(); pg.wait_for_timeout(300)
+    etape2 = pg.locator('.ed-construction').nth(1)
+    verifier('logique : présente sous le titre de la deuxième étape', etape2.locator('[data-logique-type="etape"]').count() == 1)
+    etape2.locator('label[for^="lg"]').first.click(); pg.wait_for_timeout(300)
+    verifier('logique d\'étape : activée avec une règle', etape2.locator('.ed-logique__ligne').count() == 1 and etape2.locator('.fr-badge', has_text='Conditionnelle').count() == 1)
+    pg.locator('#enregistrer').click(); pg.wait_for_timeout(700)
+    verifier('enregistré : condition de la deuxième étape', bool((cfg()['etapes'][1].get('condition') or {}).get('regles')), cfg()['etapes'][1].get('condition'))
+
     # Insertion entre deux blocs : en tête de la première étape
     pg.locator('.ed-inserer__bouton').first.click(); pg.wait_for_selector('.ed-inserer__menu select')
     pg.select_option('.ed-inserer__menu select', 'new:Text|lien'); pg.wait_for_timeout(300)

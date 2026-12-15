@@ -74,7 +74,10 @@ Le modèle [`modele/modele-grist-questionnaire.grist`](modele/modele-grist-quest
 **Deux façons de construire les questions.** En haut de *Réglages › Questions*, une bascule choisit l'affichage :
 
 - **Liste** : la vue condensée de chaque étape (type, obligatoire, conditions), pratique pour un long questionnaire ;
-- **Construction** : le questionnaire tel qu'il s'affichera, au DSFR. On clique un intitulé pour le renommer sur place, on coche *Obligatoire* sur le bloc, on glisse un bloc pour le déplacer (y compris vers une autre étape), et le bouton *+* entre deux blocs insère une question, un texte, un tableau ou un média à cet endroit. Les autres réglages (aide, choix proposés, conditions, présentation) restent dans le panneau de droite, qui suit la saisie.
+- **Construction** : le questionnaire tel qu'il s'affichera, au DSFR. On clique un intitulé pour le renommer sur place, on coche *Obligatoire* (à droite de la barre du bloc), on glisse un bloc pour le déplacer (y compris vers une autre étape), et le bouton *+* entre deux blocs insère une question, un texte, un tableau ou un média à cet endroit.
+  - **Propositions** : sur une question à choix, chaque proposition se renomme sur place, se retire (croix) et une nouvelle s'ajoute au bout. Une proposition renommée ou retirée est répercutée dans les règles, la réponse par défaut, le choix exclusif et les points.
+  - **Logique conditionnelle** : sous chaque question (et sous le titre de chaque étape) une section avec une bascule. Activée, elle affiche une ligne par règle : *Afficher si* puis *Et* / *Ou*, la question visée, la condition et la valeur ; *Ajouter une condition* ajoute une ligne. Elle n'apparaît pas sous la première question, que rien ne précède.
+  - Les autres réglages (aide, présentation, valeur par défaut…) restent dans le panneau de droite, qui suit la saisie.
 
 Le choix de l'affichage est gardé par le navigateur. L'onglet *Aperçu* reste le questionnaire à essayer, sans rien modifier.
 

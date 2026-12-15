@@ -315,12 +315,28 @@ body {
   color: var(--text-mention-grey);
 }
 
-.ed-bloc__obligatoire {
-  margin: 0;
+/* « Obligatoire » : à droite de la barre d'outils, centrée sur la même ligne que le type et les boutons. */
+.ed-bloc__outils {
+  min-height: 2rem;
 }
 
-.ed-bloc__obligatoire .fr-label {
-  font-size: 0.75rem;
+#vue .ed-bloc__outils .ed-bloc__obligatoire.fr-checkbox-group:not(:last-child),
+#vue .ed-bloc__outils .ed-bloc__obligatoire.fr-checkbox-group {
+  margin: 0 0 0 auto;
+  display: flex;
+  align-items: center;
+  cursor: default;
+}
+
+.ed-bloc__outils .ed-bloc__obligatoire .fr-label {
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.ed-bloc__outils .ed-bloc__obligatoire + .ed-bloc__actions {
+  margin-left: 0.5rem;
 }
 
 .ed-bloc__actions {
@@ -383,4 +399,130 @@ body {
 .ed-inserer__menu {
   width: 100%;
   margin: 0.25rem 0 0.75rem;
+}
+
+/* Propositions modifiables sur place. */
+.ed-bloc__rendu .ed-choix__ligne {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.ed-bloc__rendu .ed-choix__ligne > :first-child {
+  flex: 0 1 auto;
+}
+
+.ed-choix__retirer,
+.ed-choix__ajouter {
+  pointer-events: auto;
+}
+
+.ed-bloc__rendu .ed-choix__retirer {
+  pointer-events: auto;
+  opacity: 0;
+}
+
+.ed-bloc:hover .ed-choix__retirer,
+.ed-bloc.est-choisi .ed-choix__retirer,
+.ed-choix__retirer:focus {
+  opacity: 1;
+}
+
+.ed-bloc__rendu .ed-choix__ajouter {
+  pointer-events: auto;
+  margin-top: 0.25rem;
+}
+
+.ed-choix-liste {
+  margin: 0 0 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--border-default-grey);
+}
+
+/* Logique conditionnelle sous la question (comme dans Démarche Numérique). */
+.ed-logique {
+  margin: 0.75rem 0 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-top: 1px dashed var(--border-default-grey);
+  cursor: default;
+}
+
+.ed-logique.est-actif {
+  border-left: 3px solid var(--border-plain-purple-glycine, #a558a0);
+  background: var(--background-alt-grey);
+}
+
+.ed-logique__entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+
+.ed-logique__titre {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.ed-logique__entete .fr-toggle {
+  margin-left: auto;
+}
+
+.ed-logique__ligne {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: start;
+  margin-top: 0.5rem;
+}
+
+#vue .ed-logique .ed-logique__ligne .fr-select-group:not(:last-child),
+#vue .ed-logique .ed-logique__ligne .fr-input-group:not(:last-child),
+#vue .ed-logique .ed-logique__ligne .fr-checkbox-group:not(:last-child),
+.ed-logique__ligne .fr-fieldset {
+  margin: 0;
+}
+
+#vue .ed-logique .ed-logique__entete .fr-toggle:not(:last-child) {
+  margin-bottom: 0;
+}
+
+.ed-logique__si {
+  padding-top: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.ed-logique__valeur .ed-regle__valeurs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+
+.ed-logique__valeur .fr-fieldset__legend {
+  padding: 0;
+  margin: 0 0 0.25rem;
+}
+
+.ed-logique .fr-toggle__label {
+  font-size: 0.875rem;
+}
+
+.ed-logique__valeur {
+  min-width: 0;
+}
+
+.ed-logique__pied {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 900px) {
+  .ed-logique__ligne {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ed-logique__valeur .ed-regle__valeurs > * {
+  flex: 0 0 auto;
 }

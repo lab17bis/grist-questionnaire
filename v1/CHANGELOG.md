@@ -2,6 +2,9 @@
 
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
+## 2026-12-15 (mode Construction, suite)
+- Mode Construction : **propositions modifiables sur place** (renommer, retirer, ajouter ; les règles, la réponse par défaut, le choix exclusif et les points suivent) ; **logique conditionnelle sous chaque question et sous chaque étape**, à la manière de l'éditeur de Démarche Numérique (bascule, lignes *Afficher si* / *Et* / *Ou*, question, condition, valeur, *Ajouter une condition*) ; case *Obligatoire* alignée à droite de la barre du bloc. La vue Liste garde la logique dans le panneau de droite ; en Construction, le panneau renvoie à la section placée sous la question.
+
 ## 2026-12-15 (mode Construction)
 - *Réglages › Questions* : bascule **Liste / Construction**. Le mode Construction montre le questionnaire tel qu'il s'affichera, au DSFR : intitulé modifiable sur place, case *Obligatoire* sur chaque bloc, glisser-déposer (y compris d'une étape à l'autre), bouton *+* pour insérer un élément entre deux blocs. Le panneau des propriétés reste à droite et le questionnaire suit la saisie. La vue Liste et l'onglet Aperçu sont inchangés ; le choix de l'affichage est gardé par le navigateur.
 - Rendu : un élément du questionnaire peut être rendu seul (`QuestionnaireRendu.element`), utilisé par le formulaire et par le mode Construction. Aucun changement pour les personnes qui répondent.

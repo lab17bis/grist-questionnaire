@@ -470,7 +470,8 @@
       (aide ? "<span class=\"fr-hint-text\">" + esc(aide) + "</span>" : "") + "</label></div>";
   }
 
-  function htmlValeurRegle(regle, i, cible) {
+  function htmlValeurRegle(regle, i, cible, pref) {
+    pref = pref || "";
     if (!cible || M.OPERATEURS_SANS_VALEUR.indexOf(regle.operateur) >= 0) { return ""; }
     var fam = M.famille(typeElement(cible));
     if ((fam === "choix" || fam === "choix_multiple") && M.OPERATEURS_LISTE.indexOf(regle.operateur) >= 0) {
@@ -479,7 +480,7 @@
       if (!choix.length) { return "<p class=\"fr-text--sm\">Cette question n'a pas encore de choix.</p>"; }
       return "<fieldset class=\"fr-fieldset\"><legend class=\"fr-fieldset__legend fr-fieldset__legend--regular fr-text--sm\">Valeurs</legend>" +
         "<div class=\"ed-regle__valeurs\">" + choix.map(function (c, k) {
-          var id = "r" + i + "-v" + k;
+          var id = pref + "r" + i + "-v" + k;
           return "<div class=\"fr-checkbox-group fr-checkbox-group--sm\"><input type=\"checkbox\" id=\"" + id + "\" data-regle=\"" + i +
             "\" data-rprop=\"valeur-liste\" value=\"" + esc(c) + "\"" + (choisies.indexOf(c) >= 0 ? " checked" : "") +
             "><label class=\"fr-label\" for=\"" + id + "\">" + esc(c) + "</label></div>";
@@ -488,12 +489,15 @@
     var type = fam === "nombre" ? "number" : (fam === "date" ? "date" : "text");
     var aide = M.OPERATEURS_LISTE.indexOf(regle.operateur) >= 0 ? "Plusieurs valeurs : séparez-les par un point-virgule." : "";
     var valeur = Array.isArray(regle.valeur) ? regle.valeur.join(" ; ") : (regle.valeur === undefined || regle.valeur === null ? "" : regle.valeur);
-    return "<div class=\"fr-input-group\"><label class=\"fr-label fr-text--sm\" for=\"r" + i + "-valeur\">Valeur" +
+    return "<div class=\"fr-input-group\"><label class=\"fr-label fr-text--sm\" for=\"" + pref + "r" + i + "-valeur\">Valeur" +
       (aide ? "<span class=\"fr-hint-text\">" + aide + "</span>" : "") + "</label>" +
-      "<input class=\"fr-input\" type=\"" + type + "\" id=\"r" + i + "-valeur\" data-regle=\"" + i + "\" data-rprop=\"valeur\" value=\"" + esc(valeur) + "\"></div>";
+      "<input class=\"fr-input\" type=\"" + type + "\" id=\"" + pref + "r" + i + "-valeur\" data-regle=\"" + i + "\" data-rprop=\"valeur\" value=\"" + esc(valeur) + "\"></div>";
   }
 
   function htmlCondition(obj) {
+    if (modeQuestions() === "construction") {
+      return "<h3 class=\"fr-h6 ed-section-titre\">Logique conditionnelle</h3><p class=\"fr-text--sm\">Elle se règle directement sous " + (E.selection.type === "etape" ? "le titre de l'étape" : "la question") + ", dans le questionnaire.</p>";
+    }
     var avant = questionsAvant(E.selection);
     var cond = obj.condition;
     var actif = !!(cond && cond.regles);
@@ -537,6 +541,47 @@
       html += "<p class=\"fr-text--sm ed-resume\"><strong>Affiché si :</strong> " + esc(resume) + "</p>";
     }
     return html;
+  }
+
+
+  // Logique conditionnelle sous la question ou l'étape (comme l'éditeur de Démarche Numérique) :
+  // bascule, puis une ligne par règle : « Afficher si » / « Et » / « Ou », question, condition, valeur.
+  function htmlLogique(obj, type) {
+    var sel = { type: type, id: obj.id };
+    var pref = "lg" + obj.id + "-";
+    var avant = questionsAvant(sel);
+    var cond = obj.condition;
+    var actif = !!(cond && cond.regles && cond.regles.length);
+    if (!avant.length && !actif) { return ""; }
+    var html = "<div class=\"ed-logique" + (actif ? " est-actif" : "") + "\" data-logique=\"" + obj.id + "\" data-logique-type=\"" + type + "\">";
+    html += "<div class=\"ed-logique__entete\"><span class=\"ed-logique__titre\">Logique conditionnelle</span>";
+    html += "<div class=\"fr-toggle fr-toggle--label-left\"><input type=\"checkbox\" class=\"fr-toggle__input\" id=\"" + pref + "actif\" data-action=\"logique-activer\"" +
+      (actif ? " checked" : "") + "><label class=\"fr-toggle__label\" for=\"" + pref + "actif\">" +
+      (type === "etape" ? "Afficher cette étape seulement sous condition" : "Afficher seulement sous condition") + "</label></div></div>";
+    if (!actif) { return html + "</div>"; }
+    cond.regles.forEach(function (regle, i) {
+      var cible = M.trouverElement(E.config, regle.element);
+      var fam = cible ? M.famille(typeElement(cible)) : "texte";
+      var ops = M.OPERATEURS_PAR_FAMILLE[fam] || [];
+      html += "<div class=\"ed-logique__ligne\">";
+      html += i === 0 ? "<span class=\"ed-logique__si\">Afficher si</span>" :
+        "<div class=\"fr-select-group ed-logique__si\"><label class=\"fr-sr-only\" for=\"" + pref + "mode" + i + "\">Combiner avec la règle précédente</label>" +
+        "<select class=\"fr-select\" id=\"" + pref + "mode" + i + "\" data-action=\"condition-mode\">" +
+        "<option value=\"toutes\"" + (cond.mode !== "une" ? " selected" : "") + ">Et</option>" +
+        "<option value=\"une\"" + (cond.mode === "une" ? " selected" : "") + ">Ou</option></select></div>";
+      html += "<div class=\"fr-select-group\"><label class=\"fr-sr-only\" for=\"" + pref + "r" + i + "-q\">Règle " + (i + 1) + " : question</label>" +
+        "<select class=\"fr-select\" id=\"" + pref + "r" + i + "-q\" data-regle=\"" + i + "\" data-rprop=\"element\">" +
+        (cible ? "" : "<option value=\"\" selected>Choisir une question</option>") +
+        avant.map(function (q) { return "<option value=\"" + q.id + "\"" + (q.id === regle.element ? " selected" : "") + ">" + esc(q.libelle || q.colonne) + "</option>"; }).join("") + "</select></div>";
+      html += "<div class=\"fr-select-group\"><label class=\"fr-sr-only\" for=\"" + pref + "r" + i + "-op\">Règle " + (i + 1) + " : condition</label>" +
+        "<select class=\"fr-select\" id=\"" + pref + "r" + i + "-op\" data-regle=\"" + i + "\" data-rprop=\"operateur\">" +
+        ops.map(function (op) { return "<option value=\"" + op + "\"" + (op === regle.operateur ? " selected" : "") + ">" + esc(M.OPERATEURS[op]) + "</option>"; }).join("") + "</select></div>";
+      html += "<div class=\"ed-logique__valeur\">" + htmlValeurRegle(regle, i, cible, pref) + "</div>";
+      html += htmlBoutonIcone("regle-supprimer", "fr-icon-delete-line", "Supprimer la règle " + (i + 1), "data-regle=\"" + i + "\"");
+      html += "</div>";
+    });
+    html += "<div class=\"ed-logique__pied\"><button type=\"button\" class=\"fr-btn fr-btn--sm fr-btn--tertiary fr-icon-add-line fr-btn--icon-left\" data-action=\"regle-ajouter\">Ajouter une condition</button></div>";
+    return html + "</div>";
   }
 
   function htmlProprietes() {
@@ -785,6 +830,7 @@
         htmlBoutonIcone("supprimer-etape", "fr-icon-delete-line", "Supprimer l'étape", "data-id=\"" + etape.id + "\"") +
         "</div>";
       if (etape.description) { html += "<div class=\"qd-etape-description ed-construction__description\" data-description=\"" + etape.id + "\"></div>"; }
+      html += htmlLogique(etape, "etape");
       html += "<ol class=\"ed-liste ed-construction__liste\" data-etape=\"" + etape.id + "\">";
       var els = etape.elements || [];
       if (!els.length) { html += "<li class=\"ed-vide\">Étape vide : insérez un élément ou glissez-en un ici.</li>"; }
@@ -809,7 +855,7 @@
           htmlBoutonIcone("descendre-element", "fr-icon-arrow-down-line", "Descendre", "data-id=\"" + el.id + "\"") +
           htmlBoutonIcone("supprimer-element", "fr-icon-delete-line", "Retirer du questionnaire", "data-id=\"" + el.id + "\"") +
           "</span></div>" +
-          "<div class=\"ed-bloc__rendu\" data-rendu=\"" + el.id + "\"></div></li>";
+          "<div class=\"ed-bloc__rendu\" data-rendu=\"" + el.id + "\"></div>" + htmlLogique(el, "element") + "</li>";
       });
       html += htmlInserer(etape, els.length);
       html += "</ol></div>";
@@ -844,6 +890,7 @@
       Array.prototype.forEach.call(n.querySelectorAll("label[for]"), function (l) { l.removeAttribute("for"); });
       Array.prototype.forEach.call(n.querySelectorAll("[id]"), function (c) { c.removeAttribute("id"); });
       zone.appendChild(n);
+      monterPropositions(n, el, champs);
       // Intitulé modifiable sur place (questions, tableaux, titre d'un texte).
       var champ = el.genre === "texte" ? "titre" : (el.genre === "question" || el.genre === "matrice") ? "libelle" : null;
       var valeur = champ ? String(el[champ] || "").trim() : "";
@@ -868,6 +915,152 @@
     });
   }
 
+
+
+  // Un réglage fait dans la logique placée sous un bloc ou une étape : ce bloc ou cette étape devient la sélection
+  // (le panneau de droite suit), pour que les règles s'appliquent bien à lui.
+  function ancrerLogique(t) {
+    var lg = t && t.closest && t.closest("[data-logique]");
+    if (!lg) { return; }
+    var type = lg.getAttribute("data-logique-type"), id = lg.getAttribute("data-logique");
+    if (E.selection && E.selection.type === type && E.selection.id === id) { return; }
+    E.selection = { type: type, id: id };
+    if (type === "element") { marquerChoisi(id); }
+    rafraichirProprietes();
+  }
+
+  /* ---------- Propositions modifiables sur place (mode Construction) ---------- */
+
+  function ecrireChoix(el, liste) {
+    if (el.colonne && !el.aCreer) { E.choixModifies[el.colonne] = liste; }
+    el.choix = liste;
+  }
+
+  // Une proposition renommée ou retirée : tout ce qui s'y réfère suit (réponse par défaut, choix exclusif, points, règles).
+  function propagerChoix(el, ancien, nouveau) {
+    if (el.defaut === ancien) { if (nouveau === null) { delete el.defaut; } else { el.defaut = nouveau; } }
+    if (el.exclusif === ancien) { if (nouveau === null) { delete el.exclusif; } else { el.exclusif = nouveau; } }
+    if (el.points && Object.prototype.hasOwnProperty.call(el.points, ancien)) {
+      if (nouveau !== null) { el.points[nouveau] = el.points[ancien]; }
+      delete el.points[ancien];
+      if (!Object.keys(el.points).length) { delete el.points; }
+    }
+    function suivre(obj) {
+      if (!obj.condition || !obj.condition.regles) { return; }
+      obj.condition.regles.forEach(function (r) {
+        if (r.element !== el.id) { return; }
+        if (Array.isArray(r.valeur)) {
+          r.valeur = r.valeur.map(function (v) { return v === ancien ? nouveau : v; }).filter(function (v) { return v !== null; });
+        } else if (r.valeur === ancien) { r.valeur = nouveau; }
+      });
+    }
+    E.config.etapes.forEach(function (e) { suivre(e); (e.elements || []).forEach(suivre); });
+  }
+
+  function validerChoix(t) {
+    var el = M.trouverElement(E.config, t.getAttribute("data-choix-inline"));
+    if (!el) { return; }
+    var k = Number(t.getAttribute("data-index"));
+    var liste = choixAffiches(el).slice();
+    var ancien = liste[k];
+    var texte = t.textContent.replace(/\s+/g, " ").trim();
+    if (texte === ancien) { return; }
+    if (texte && liste.indexOf(texte) >= 0) { message("warning", "« " + texte + " » existe déjà dans cette liste."); return; }
+    if (texte) { liste[k] = texte; propagerChoix(el, ancien, texte); }
+    else { liste.splice(k, 1); propagerChoix(el, ancien, null); }
+    ecrireChoix(el, liste);
+    marquerModifie(true);
+    rafraichirProprietes();
+  }
+
+  function ajouterChoix(id) {
+    var el = M.trouverElement(E.config, id);
+    if (!el) { return null; }
+    var liste = choixAffiches(el).slice();
+    var n = liste.length + 1, nom = "Proposition " + n;
+    while (liste.indexOf(nom) >= 0) { n++; nom = "Proposition " + n; }
+    liste.push(nom);
+    ecrireChoix(el, liste);
+    E.selection = { type: "element", id: id };
+    marquerModifie(true);
+    return liste.length - 1;
+  }
+
+  function retirerChoix(id, k) {
+    var el = M.trouverElement(E.config, id);
+    if (!el) { return; }
+    var liste = choixAffiches(el).slice();
+    var ancien = liste.splice(k, 1)[0];
+    propagerChoix(el, ancien, null);
+    ecrireChoix(el, liste);
+    marquerModifie(true);
+  }
+
+  function spanChoix(el, k, texte) {
+    var span = document.createElement("span");
+    span.className = "ed-libelle-inline ed-choix-inline";
+    span.setAttribute("contenteditable", "true");
+    span.setAttribute("role", "textbox");
+    span.setAttribute("aria-label", "Proposition " + (k + 1) + ", modifiable");
+    span.setAttribute("data-choix-inline", el.id);
+    span.setAttribute("data-index", String(k));
+    span.setAttribute("spellcheck", "true");
+    span.textContent = texte;
+    return span;
+  }
+  function boutonChoix(action, classe, titre, el, k) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "fr-btn fr-btn--sm fr-btn--tertiary-no-outline " + classe;
+    b.setAttribute("data-action", action);
+    b.setAttribute("data-id", el.id);
+    if (k !== undefined) { b.setAttribute("data-index", String(k)); }
+    b.setAttribute("title", titre);
+    b.textContent = titre;
+    return b;
+  }
+
+  // Questions à choix : chaque proposition se renomme sur place, se retire, et une nouvelle s'ajoute au bout.
+  // Cases et boutons radio : dans le rendu même. Liste déroulante ou classement : petite liste sous la question.
+  function monterPropositions(n, el, champs) {
+    if (el.genre !== "question") { return; }
+    var fam = M.famille(typeElement(el));
+    if (fam !== "choix" && fam !== "choix_multiple") { return; }
+    var liste = choixAffiches(el);
+    var entrees = n.querySelectorAll("input[type=radio], input[type=checkbox]");
+    var cibles = [];
+    Array.prototype.forEach.call(entrees, function (inp) {
+      var k = liste.indexOf(inp.value);
+      var lab = inp.nextElementSibling;
+      if (k >= 0 && lab && lab.tagName === "LABEL") { cibles.push({ k: k, lab: lab, groupe: inp.parentNode }); }
+    });
+    var conteneur = n;
+    if (cibles.length) {
+      cibles.forEach(function (c) {
+        var marcheur = document.createTreeWalker(c.lab, NodeFilter.SHOW_TEXT, null), noeud;
+        while ((noeud = marcheur.nextNode())) {
+          if (noeud.nodeValue.trim() === liste[c.k]) { noeud.parentNode.replaceChild(spanChoix(el, c.k, noeud.nodeValue), noeud); break; }
+        }
+        c.groupe.classList.add("ed-choix__ligne");
+        c.groupe.appendChild(boutonChoix("retirer-choix", "fr-icon-close-line ed-choix__retirer", "Retirer la proposition « " + liste[c.k] + " »", el, c.k));
+      });
+      conteneur = n;
+    } else {
+      conteneur = document.createElement("div");
+      conteneur.className = "ed-choix-liste";
+      liste.forEach(function (c, k) {
+        var ligne = document.createElement("div");
+        ligne.className = "ed-choix__ligne";
+        ligne.appendChild(spanChoix(el, k, c));
+        ligne.appendChild(boutonChoix("retirer-choix", "fr-icon-close-line ed-choix__retirer", "Retirer la proposition « " + c + " »", el, k));
+        conteneur.appendChild(ligne);
+      });
+      n.appendChild(conteneur);
+    }
+    var ajout = boutonChoix("ajouter-choix", "fr-icon-add-line fr-btn--icon-left ed-choix__ajouter", "Ajouter une proposition", el);
+    ajout.classList.remove("fr-btn--tertiary-no-outline"); ajout.classList.add("fr-btn--tertiary");
+    conteneur.appendChild(ajout);
+  }
 
   function rafraichirProprietes() {
     var p = $("#proprietes");
@@ -1414,6 +1607,17 @@
     var action = b.getAttribute("data-action");
     var id = b.getAttribute("data-id");
     var structureChangee = true;
+    ancrerLogique(ev.target);
+    if (action === "ajouter-choix") {
+      var kNouveau = ajouterChoix(id);
+      rafraichirStructure(); rafraichirProprietes();
+      if (kNouveau !== null) {
+        var nouveauSpan = document.querySelector("[data-choix-inline=\"" + id + "\"][data-index=\"" + kNouveau + "\"]");
+        if (nouveauSpan) { nouveauSpan.focus(); var rg = document.createRange(); rg.selectNodeContents(nouveauSpan); var sl = window.getSelection(); sl.removeAllRanges(); sl.addRange(rg); }
+      }
+      return;
+    }
+    if (action === "retirer-choix") { retirerChoix(id, Number(b.getAttribute("data-index"))); rafraichirStructure(); rafraichirProprietes(); return; }
 
     // Mode Construction : choisir un bloc ne redessine pas le questionnaire (un intitulé peut être en cours de saisie).
     if (action === "choisir-element" && E.modeQuestions === "construction") {
@@ -1541,6 +1745,7 @@
 
   function surSaisie(ev, finale) {
     var t = ev.target;
+    ancrerLogique(t);
 
     // Changement d'onglet
     if (t.name === "onglet") { if (finale) { E.vue = t.value; afficher(); } return; }
@@ -1584,7 +1789,7 @@
     }
 
     // Activation / mode de condition
-    if (t.getAttribute("data-action") === "condition-activer") {
+    if (t.getAttribute("data-action") === "condition-activer" || t.getAttribute("data-action") === "logique-activer") {
       var obj = objetChoisi();
       if (t.checked) {
         var avant = questionsAvant(E.selection);
@@ -1618,7 +1823,7 @@
         regle.operateur = t.value;
         if (M.OPERATEURS_SANS_VALEUR.indexOf(t.value) >= 0) { regle.valeur = null; }
       } else if (rprop === "valeur-liste") {
-        var cases = document.querySelectorAll("[data-regle=\"" + t.getAttribute("data-regle") + "\"][data-rprop=\"valeur-liste\"]:checked");
+        var cases = (t.closest("[data-logique]") || document).querySelectorAll("[data-regle=\"" + t.getAttribute("data-regle") + "\"][data-rprop=\"valeur-liste\"]:checked");
         regle.valeur = Array.prototype.map.call(cases, function (c) { return c.value; });
       } else if (rprop === "valeur") {
         if (M.OPERATEURS_LISTE.indexOf(regle.operateur) >= 0) {
@@ -1807,16 +2012,18 @@
   document.addEventListener("mousedown", function (ev) {
     var t = ev.target;
     var bloc = t && t.closest && t.closest(".ed-bloc");
-    if (bloc) { bloc.draggable = !(t.closest("[data-libelle-inline]")); }
+    if (bloc) { bloc.draggable = !(t.closest("[data-libelle-inline], [data-choix-inline], [data-logique]")); }
   });
   document.addEventListener("keydown", function (ev) {
     var t = ev.target;
-    if (t && t.hasAttribute && t.hasAttribute("data-libelle-inline") && ev.key === "Enter") { ev.preventDefault(); t.blur(); }
+    if (t && t.hasAttribute && (t.hasAttribute("data-libelle-inline") || t.hasAttribute("data-choix-inline")) && ev.key === "Enter") { ev.preventDefault(); t.blur(); }
+    if (t && t.hasAttribute && t.hasAttribute("data-choix-inline") && ev.key === "Escape") { t.textContent = choixAffiches(M.trouverElement(E.config, t.getAttribute("data-choix-inline")))[Number(t.getAttribute("data-index"))] || ""; t.blur(); }
     if (ev.key === "Escape" && E.insertion) { E.insertion = null; rafraichirStructure(); }
   });
   // Mode Construction : à la sortie d'un intitulé, le questionnaire est redessiné (le panneau suit déjà la saisie).
   document.addEventListener("focusout", function (ev) {
     var t = ev.target;
+    if (t && t.hasAttribute && t.hasAttribute("data-choix-inline")) { validerChoix(t); setTimeout(function () { var a = document.activeElement; if (!(a && a.hasAttribute && (a.hasAttribute("data-libelle-inline") || a.hasAttribute("data-choix-inline")))) { rafraichirStructure(); } }, 0); return; }
     if (t && t.hasAttribute && t.hasAttribute("data-libelle-inline")) { setTimeout(function () { var a = document.activeElement; if (!(a && a.hasAttribute && a.hasAttribute("data-libelle-inline"))) { rafraichirStructure(); } }, 0); }
   });
   document.addEventListener("input", function (ev) { surSaisie(ev, false); });
