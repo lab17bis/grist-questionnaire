@@ -406,6 +406,174 @@
    ]
   },
   {
+   "id": "e_controles",
+   "titre": "Contrôles de saisie et lieux",
+   "description": "Texte formaté, nombre positif, date de naissance, civilité, listes liées, bloc répétable, adresse et établissement.",
+   "elements": [
+    {
+     "id": "q_civilite",
+     "genre": "question",
+     "colonne": "Civilite",
+     "type": "Choice",
+     "libelle": "Civilité",
+     "obligatoire": false,
+     "affichage": "radio",
+     "choix": [
+      "Madame",
+      "Monsieur"
+     ]
+    },
+    {
+     "id": "q_format",
+     "genre": "question",
+     "colonne": "Texte_formate",
+     "type": "Text",
+     "libelle": "Code postal",
+     "obligatoire": false,
+     "affichage": "format",
+     "aide": "Cinq chiffres.",
+     "formatMode": "simple",
+     "formatChiffres": true,
+     "formatLettres": false,
+     "formatSpeciaux": false,
+     "longueurMin": 5,
+     "longueurMax": 5,
+     "formatIndication": "5 chiffres, par exemple 51100."
+    },
+    {
+     "id": "q_positif",
+     "genre": "question",
+     "colonne": "Nombre_positif",
+     "type": "Int",
+     "libelle": "Nombre d'enfants",
+     "obligatoire": false,
+     "affichage": "nombre",
+     "aide": "Nombre entier positif.",
+     "positif": true
+    },
+    {
+     "id": "q_naissance",
+     "genre": "question",
+     "colonne": "Date_naissance",
+     "type": "Date",
+     "libelle": "Date de naissance",
+     "obligatoire": false,
+     "affichage": "date",
+     "contrainteDate": "naissance"
+    },
+    {
+     "id": "q_famille",
+     "genre": "question",
+     "colonne": "Famille",
+     "type": "Choice",
+     "libelle": "Catégorie de plat",
+     "obligatoire": false,
+     "affichage": "liste",
+     "choix": [
+      "Dessert",
+      "Fromage"
+     ]
+    },
+    {
+     "id": "q_plat",
+     "genre": "question",
+     "colonne": "Plat",
+     "type": "Choice",
+     "libelle": "Plat",
+     "obligatoire": false,
+     "affichage": "liste",
+     "choix": [
+      "Tarte",
+      "Glace",
+      "Brie",
+      "Comté"
+     ],
+     "liee": {
+      "question": "q_famille",
+      "valeurs": {
+       "Dessert": [
+        "Tarte",
+        "Glace"
+       ],
+       "Fromage": [
+        "Brie",
+        "Comté"
+       ]
+      }
+     },
+     "aide": "La liste dépend de la catégorie choisie."
+    },
+    {
+     "id": "g_resp",
+     "genre": "repetable",
+     "libelle": "Responsable légal",
+     "prefixe": "Resp",
+     "libelleItem": "Responsable",
+     "min": 1,
+     "max": 3,
+     "aide": "Ajoutez un responsable par personne, trois au plus.",
+     "champs": [
+      {
+       "id": "c_nom",
+       "libelle": "Nom",
+       "type": "Text",
+       "affichage": "court",
+       "obligatoire": true
+      },
+      {
+       "id": "c_prenom",
+       "libelle": "Prénom",
+       "type": "Text",
+       "affichage": "court",
+       "obligatoire": false
+      }
+     ],
+     "colonnes": {
+      "c_nom": [
+       "Resp_1_Nom",
+       "Resp_2_Nom",
+       "Resp_3_Nom"
+      ],
+      "c_prenom": [
+       "Resp_1_Prenom",
+       "Resp_2_Prenom",
+       "Resp_3_Prenom"
+      ]
+     },
+     "condition": null
+    },
+    {
+     "id": "q_adresse",
+     "genre": "question",
+     "colonne": "Adresse",
+     "type": "Text",
+     "libelle": "Adresse postale",
+     "obligatoire": false,
+     "affichage": "adresse",
+     "aide": "Tapez au moins trois caractères : des suggestions apparaissent.",
+     "remplit": {
+      "commune": "Adresse_commune",
+      "departement": "Adresse_departement",
+      "region": "Adresse_region"
+     }
+    },
+    {
+     "id": "q_etab",
+     "genre": "question",
+     "colonne": "Etablissement",
+     "type": "Text",
+     "libelle": "Établissement scolaire",
+     "obligatoire": false,
+     "affichage": "etablissement",
+     "aide": "Cherchez par nom ou par commune.",
+     "remplit": {
+      "uai": "Etablissement_uai",
+      "commune": "Etablissement_commune"
+     }
+    }
+   ]
+  },
+  {
    "id": "e6",
    "titre": "Conditions",
    "description": "Les éléments et les étapes peuvent dépendre des réponses.",

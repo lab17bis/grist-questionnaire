@@ -34,7 +34,7 @@ with sync_playwright() as p:
     def libelle(): return pg.locator('button[type=submit]').inner_text()
 
     # --- Étape 1 : blocs et médias
-    v('étape 1 sur 7 (l\'étape conditionnelle est masquée)', 'Étape 1 sur 7' in etape())
+    v('étape 1 sur 8 (l\'étape conditionnelle est masquée)', 'Étape 1 sur 8' in etape())
     v('bloc paragraphe (gras)', pg.locator('.qd-element strong').count() >= 1)
     v('bloc encadré', pg.locator('.fr-callout').count() == 1)
     v('bloc information', pg.locator('.fr-alert--info:visible').count() == 1)
@@ -47,7 +47,7 @@ with sync_playwright() as p:
     suivant()
 
     # --- Étape 2 : texte
-    v('étape 2', 'Étape 2 sur 7' in etape())
+    v('étape 2', 'Étape 2 sur 8' in etape())
     suivant()
     v('texte court obligatoire : refus si vide', pg.locator('.fr-message--error').count() >= 1 and 'Étape 2' in etape())
     pg.fill('#q-q_court', 'x' * 60)
@@ -59,7 +59,7 @@ with sync_playwright() as p:
     pg.fill('#q-q_mail', 'a@b.fr'); pg.fill('#q-q_tel', '0102030405'); pg.fill('#q-q_lien', 'exemple'); suivant()
     v('adresse web sans http(s):// refusée', 'Étape 2' in etape())
     pg.fill('#q-q_lien', 'https://x.fr'); pg.fill('#q-q_heure', '14:30'); suivant()
-    v('étape 3', 'Étape 3 sur 7' in etape())
+    v('étape 3', 'Étape 3 sur 8' in etape())
 
     # --- Étape 3 : nombres et dates
     v('nombre : valeur par défaut 10', pg.input_value('#q-q_nombre') == '10')
@@ -69,7 +69,7 @@ with sync_playwright() as p:
     v('échelle : 5 boutons avec libellés', pg.locator('input[name="q-q_echelle"]').count() == 5 and 'Pas du tout' in pg.inner_text('#racine') and 'Tout à fait' in pg.inner_text('#racine') and 'Moyen' in pg.inner_text('#racine'))
     pg.locator('input[name="q-q_echelle"]').nth(3).check(force=True)
     pg.fill('#q-q_date', '2026-12-08'); pg.fill('#q-q_datetime', '2026-12-08T10:15'); suivant()
-    v('étape 4', 'Étape 4 sur 7' in etape())
+    v('étape 4', 'Étape 4 sur 8' in etape())
 
     # --- Étape 4 : choix
     v('radio : défaut Deuxième', pg.locator('input[name="q-q_radio"][value="Deuxième"]').is_checked())
@@ -94,7 +94,7 @@ with sync_playwright() as p:
     v('case à cocher cochée par défaut', pg.locator('#q-q_case').is_checked())
     pg.locator('label[for="q-q_inter"]').click()
     suivant()
-    v('étape 5', 'Étape 5 sur 7' in etape())
+    v('étape 5', 'Étape 5 sur 8' in etape())
 
     # --- Étape 5 : tableau et listes liées
     pg.locator('input[name="q-mat-0"][value="D’accord"]').check(force=True)
@@ -104,7 +104,11 @@ with sync_playwright() as p:
     pg.locator('input[name="q-q_refl"][value="1"]').check(force=True); pg.locator('input[name="q-q_refl"][value="3"]').check(force=True)
     pg.locator('button[title^="Monter « Numérique"]').click() if pg.locator('button[title^="Monter « Numérique"]').count() else None
     suivant()
-    v('étape 6', 'Étape 6 sur 7' in etape())
+    v('étape 6 : contrôles de saisie et lieux', 'Étape 6 sur 8' in etape())
+    v('étape 6 : bloc répétable présent (un responsable au départ)', pg.locator('.qd-repetable__item').count() == 1)
+    pg.fill('#q-g_resp-1-c_nom', 'Dupont')
+    suivant()
+    v('étape 7', 'Étape 7 sur 8' in etape())
 
     # --- Étape 6 : conditions
     v('message « nombre élevé » masqué au départ', not pg.locator('[data-element="b5"]').is_visible())
@@ -115,14 +119,14 @@ with sync_playwright() as p:
     pg.fill('#q-q_sup', '20')
     v('nombre ≤ 50 : message de nouveau masqué', not pg.locator('[data-element="b5"]').is_visible())
     pg.locator('input[name="q-q_cond"][value="non"]').check(force=True)
-    v('Non : l\'étape conditionnelle reste masquée (« Étape 6 sur 7 »)', 'Étape 6 sur 7' in etape() and libelle() == 'Suivant')
+    v('Non : l\'étape conditionnelle reste masquée (« Étape 7 sur 8 »)', 'Étape 7 sur 8' in etape() and libelle() == 'Suivant')
     pg.locator('input[name="q-q_cond"][value="oui"]').check(force=True)
-    v('Oui : l\'étape conditionnelle apparaît (« Étape 6 sur 8 »)', 'Étape 6 sur 8' in etape())
+    v('Oui : l\'étape conditionnelle apparaît (« Étape 7 sur 9 »)', 'Étape 7 sur 9' in etape())
     v('Oui : question combinée visible (mode OU)', pg.locator('[data-element="q_combi"]').is_visible())
     suivant()
-    v('étape conditionnelle affichée', 'Étape 7 sur 8' in etape())
+    v('étape conditionnelle affichée', 'Étape 8 sur 9' in etape())
     suivant()
-    v('question obligatoire de l\'étape conditionnelle refusée si vide', 'Étape 7' in etape())
+    v('question obligatoire de l\'étape conditionnelle refusée si vide', 'Étape 8' in etape())
     pg.fill('#q-q_avis', 'Un avis détaillé'); suivant()
 
     # --- Étape 8 : dernière

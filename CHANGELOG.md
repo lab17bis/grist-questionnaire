@@ -2,6 +2,9 @@
 
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
+## 2026-12-15 (démo complète)
+- L'exemple `exemples/questionnaire-demo-complet.json` gagne une étape « Contrôles de saisie et lieux » : texte formaté, nombre positif, date de naissance, civilité, listes liées, bloc répétable, adresse et établissement (colonnes à ajouter à la table de démonstration).
+
 ## 2026-12-15 (adresse et établissement)
 - Nouveaux champs **Adresse postale** (Base adresse nationale) et **Établissement scolaire** (annuaire de l'éducation) : suggestions pendant la saisie, réponse toujours libre, colonnes liées (commune, département, région, UAI…) cochées dans l'éditeur et créées à l'enregistrement. Rien ne change pour les questionnaires existants.
 
