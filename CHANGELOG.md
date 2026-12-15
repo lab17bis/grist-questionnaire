@@ -2,6 +2,10 @@
 
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
+## 2026-12-15 (mode Construction)
+- *Réglages › Questions* : bascule **Liste / Construction**. Le mode Construction montre le questionnaire tel qu'il s'affichera, au DSFR : intitulé modifiable sur place, case *Obligatoire* sur chaque bloc, glisser-déposer (y compris d'une étape à l'autre), bouton *+* pour insérer un élément entre deux blocs. Le panneau des propriétés reste à droite et le questionnaire suit la saisie. La vue Liste et l'onglet Aperçu sont inchangés ; le choix de l'affichage est gardé par le navigateur.
+- Rendu : un élément du questionnaire peut être rendu seul (`QuestionnaireRendu.element`), utilisé par le formulaire et par le mode Construction. Aucun changement pour les personnes qui répondent.
+
 ## 2026-12-15 (modèle)
 - Modèle `.grist` : les widgets pointent vers l'adresse stable `…/v1/` (au lieu de la version en cours à la racine du dépôt).
 

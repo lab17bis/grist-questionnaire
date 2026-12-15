@@ -249,3 +249,138 @@ body {
   outline: 2px dashed var(--border-active-blue-france);
   outline-offset: 2px;
 }
+
+/* ---------- Mode Construction des questions ---------- */
+
+.ed-bascule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.ed-bascule .fr-segmented__legend {
+  margin-bottom: 0.25rem;
+}
+
+.ed-grille--construction {
+  grid-template-columns: minmax(20rem, 3fr) minmax(18rem, 2fr);
+}
+
+@media (max-width: 760px) {
+  .ed-grille--construction {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ed-construction .ed-construction__liste {
+  padding: 0.5rem 1rem;
+}
+
+.ed-construction__description {
+  padding: 0.5rem 1rem 0;
+}
+
+/* Un bloc : barre d'outils au-dessus, rendu DSFR dessous. */
+.ed-bloc {
+  display: block;
+  padding: 0.5rem 0.75rem 0.25rem;
+  border: 1px solid transparent;
+  border-bottom: 1px solid transparent;
+  cursor: pointer;
+}
+
+.ed-bloc:hover {
+  border-color: var(--border-default-grey);
+}
+
+.ed-bloc.est-choisi {
+  background: transparent;
+  border-color: var(--border-active-blue-france);
+  box-shadow: inset 3px 0 0 0 var(--border-active-blue-france);
+}
+
+.ed-bloc__outils {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin-bottom: 0.5rem;
+  cursor: grab;
+}
+
+.ed-bloc__type {
+  font-size: 0.75rem;
+  color: var(--text-mention-grey);
+}
+
+.ed-bloc__obligatoire {
+  margin: 0;
+}
+
+.ed-bloc__obligatoire .fr-label {
+  font-size: 0.75rem;
+}
+
+.ed-bloc__actions {
+  margin-left: auto;
+  display: inline-flex;
+}
+
+/* Les champs du rendu ne se remplissent pas : c'est le rôle de l'Aperçu. */
+.ed-bloc__rendu input,
+.ed-bloc__rendu select,
+.ed-bloc__rendu textarea,
+.ed-bloc__rendu button,
+.ed-bloc__rendu a {
+  pointer-events: none;
+}
+
+.ed-bloc__rendu .fr-fieldset,
+.ed-bloc__rendu .fr-input-group,
+.ed-bloc__rendu .fr-select-group {
+  margin-bottom: 0.5rem;
+}
+
+/* Intitulé modifiable sur place. */
+.ed-libelle-inline {
+  cursor: text;
+  outline: 1px dashed transparent;
+  outline-offset: 2px;
+  border-radius: 0.125rem;
+}
+
+.ed-bloc:hover .ed-libelle-inline,
+.ed-bloc.est-choisi .ed-libelle-inline {
+  outline-color: var(--border-default-grey);
+}
+
+.ed-libelle-inline:focus {
+  outline: 2px solid var(--border-active-blue-france);
+  background: var(--background-default-grey);
+}
+
+/* Insérer entre deux blocs. */
+.ed-inserer {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+}
+
+.ed-inserer__bouton {
+  opacity: 0.35;
+}
+
+.ed-inserer:hover .ed-inserer__bouton,
+.ed-inserer__bouton:focus,
+.ed-inserer.est-ouvert .ed-inserer__bouton {
+  opacity: 1;
+}
+
+.ed-inserer__menu {
+  width: 100%;
+  margin: 0.25rem 0 0.75rem;
+}

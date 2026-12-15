@@ -696,9 +696,32 @@
     return html;
   }
 
+  // Deux façons de construire les questions : la Liste (vue condensée : type, obligatoire, conditions)
+  // et la Construction (le questionnaire tel qu'il s'affiche, au DSFR, modifiable sur place).
+  // Le panneau des propriétés reste à droite dans les deux cas ; l'onglet Aperçu reste non modifiable.
+  function modeQuestions() {
+    if (!E.modeQuestions) {
+      var m = null; try { m = localStorage.getItem("qd-mode-questions"); } catch (e) { m = null; }
+      E.modeQuestions = m === "construction" ? "construction" : "liste";
+    }
+    return E.modeQuestions;
+  }
+  function htmlBascule() {
+    var m = modeQuestions();
+    function choix(v, libelle, icone) {
+      return "<div class=\"fr-segmented__element\"><input value=\"" + v + "\" type=\"radio\" id=\"ed-mode-" + v + "\" name=\"ed-mode\"" + (m === v ? " checked" : "") + ">" +
+        "<label class=\"fr-label " + icone + "\" for=\"ed-mode-" + v + "\">" + libelle + "</label></div>";
+    }
+    return "<div class=\"ed-bascule\"><fieldset class=\"fr-segmented fr-segmented--sm\"><legend class=\"fr-segmented__legend\">Affichage des questions</legend>" +
+      "<div class=\"fr-segmented__elements\">" + choix("liste", "Liste", "fr-icon-list-unordered") + choix("construction", "Construction", "fr-icon-edit-line") + "</div></fieldset>" +
+      "<p class=\"fr-text--xs fr-mb-0\">" + (m === "construction" ?
+        "Le questionnaire tel qu'il s'affichera : cliquez un intitulé pour le renommer, cochez « Obligatoire », glissez un bloc pour le déplacer, « + » pour insérer. Les autres réglages restent dans le panneau de droite." :
+        "Vue condensée : type, caractère obligatoire et conditions de chaque élément.") + "</p></div>";
+  }
   function afficherQuestions() {
     var vue = $("#vue");
-    vue.innerHTML = "<div class=\"ed-grille\"><div class=\"ed-structure\" id=\"structure\"></div>" +
+    var construction = modeQuestions() === "construction";
+    vue.innerHTML = htmlBascule() + "<div class=\"ed-grille" + (construction ? " ed-grille--construction" : "") + "\"><div class=\"ed-structure\" id=\"structure\"></div>" +
       "<div class=\"ed-panneau ed-proprietes\" id=\"proprietes\"></div></div>";
     rafraichirStructure();
     rafraichirProprietes();
@@ -706,8 +729,145 @@
 
   function rafraichirStructure() {
     var s = $("#structure");
-    if (s) { s.innerHTML = htmlStructure(); }
+    if (!s) { return; }
+    if (modeQuestions() === "construction") { s.innerHTML = htmlConstruction(); monterRendus(s); }
+    else { s.innerHTML = htmlStructure(); }
   }
+
+  function marquerChoisi(id) {
+    Array.prototype.forEach.call(document.querySelectorAll("#structure .ed-item"), function (n) {
+      n.classList.toggle("est-choisi", n.getAttribute("data-id") === id);
+    });
+  }
+
+  // Menu d'ajout (le même que celui de la Liste), placé à une position de l'étape.
+  function htmlMenuAjout(etape, position) {
+    var utilisees = colonnesUtilisees();
+    var libres = E.colonnes.filter(function (c) { return !utilisees[c.colId] && !estFormule(c) && !estFichier(c); });
+    var pos = " data-position=\"" + position + "\"";
+    var idSel = "ins-" + etape.id + "-" + position;
+    var html = "<div class=\"ed-ajouts ed-inserer__menu\"><label class=\"fr-sr-only\" for=\"" + idSel + "\">Insérer une question ici</label>" +
+      "<select class=\"fr-select\" id=\"" + idSel + "\" data-action=\"ajouter-question\" data-etape=\"" + etape.id + "\"" + pos + "><option value=\"\" selected>+ Insérer une question…</option>";
+    if (libres.length) {
+      html += "<optgroup label=\"Colonnes existantes non utilisées\">" + libres.map(function (c) {
+        return "<option value=\"col:" + esc(c.colId) + "\">" + esc(c.label || c.colId) + "</option>";
+      }).join("") + "</optgroup>";
+    }
+    html += "<optgroup label=\"Nouvelle question (crée une colonne)\">" + TYPES_NOUVELLE_QUESTION.map(function (t) {
+      return "<option value=\"new:" + t[0] + "\">" + esc(t[1]) + "</option>";
+    }).join("") + "</optgroup></select>";
+    [["ajouter-texte", "Texte"], ["ajouter-matrice", "Tableau"], ["ajouter-media", "Média"]].forEach(function (a) {
+      html += "<button type=\"button\" class=\"fr-btn fr-btn--sm fr-btn--secondary fr-icon-add-line fr-btn--icon-left\" data-action=\"" + a[0] + "\" data-etape=\"" + etape.id + "\"" + pos + ">" + a[1] + "</button>";
+    });
+    return html + "</div>";
+  }
+  function htmlInserer(etape, position) {
+    var ouvert = E.insertion === etape.id + ":" + position;
+    return "<li class=\"ed-inserer" + (ouvert ? " est-ouvert" : "") + "\">" +
+      "<button type=\"button\" class=\"fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-add-line ed-inserer__bouton\" data-action=\"inserer\" data-etape=\"" + etape.id + "\" data-position=\"" + position + "\"" +
+      " aria-expanded=\"" + (ouvert ? "true" : "false") + "\" title=\"Insérer un élément ici\">Insérer ici</button>" +
+      (ouvert ? htmlMenuAjout(etape, position) : "") + "</li>";
+  }
+
+  // Mode Construction : chaque étape, puis chaque élément rendu au DSFR avec sa barre d'outils.
+  function htmlConstruction() {
+    var html = "";
+    E.config.etapes.forEach(function (etape, i) {
+      var choisie = E.selection && E.selection.type === "etape" && E.selection.id === etape.id;
+      html += "<div class=\"ed-etape ed-construction" + (choisie ? " est-choisi" : "") + "\" data-etape=\"" + etape.id + "\">";
+      html += "<div class=\"ed-etape__entete\">" +
+        "<button type=\"button\" class=\"ed-choisir\" data-action=\"choisir-etape\" data-id=\"" + etape.id + "\">" +
+        "<span class=\"ed-etape__titre\">Étape " + (i + 1) + (etape.titre ? " · " + esc(etape.titre) : "") + "</span>" +
+        (etape.condition && etape.condition.regles && etape.condition.regles.length ? " <span class=\"fr-badge fr-badge--sm fr-badge--purple-glycine\">Conditionnelle</span>" : "") +
+        "</button>" +
+        htmlBoutonIcone("monter-etape", "fr-icon-arrow-up-line", "Monter l'étape", "data-id=\"" + etape.id + "\"" + (i === 0 ? " disabled" : "")) +
+        htmlBoutonIcone("descendre-etape", "fr-icon-arrow-down-line", "Descendre l'étape", "data-id=\"" + etape.id + "\"" + (i === E.config.etapes.length - 1 ? " disabled" : "")) +
+        htmlBoutonIcone("supprimer-etape", "fr-icon-delete-line", "Supprimer l'étape", "data-id=\"" + etape.id + "\"") +
+        "</div>";
+      if (etape.description) { html += "<div class=\"qd-etape-description ed-construction__description\" data-description=\"" + etape.id + "\"></div>"; }
+      html += "<ol class=\"ed-liste ed-construction__liste\" data-etape=\"" + etape.id + "\">";
+      var els = etape.elements || [];
+      if (!els.length) { html += "<li class=\"ed-vide\">Étape vide : insérez un élément ou glissez-en un ici.</li>"; }
+      els.forEach(function (el, k) {
+        html += htmlInserer(etape, k);
+        var choisi = E.selection && E.selection.type === "element" && E.selection.id === el.id;
+        var obligatoirePossible = el.genre === "question" || el.genre === "matrice";
+        var badges = "";
+        if (el.genre === "question" && el.aCreer) { badges += "<span class=\"fr-badge fr-badge--sm fr-badge--new\">Nouvelle colonne</span>"; }
+        if (el.condition && el.condition.regles && el.condition.regles.length) {
+          badges += "<span class=\"fr-badge fr-badge--sm fr-badge--purple-glycine\" title=\"" + esc(resumeCondition(el.condition)) + "\">Conditionnelle</span>";
+        }
+        html += "<li class=\"ed-item ed-bloc" + (choisi ? " est-choisi" : "") + "\" draggable=\"true\" data-id=\"" + el.id + "\" data-action=\"choisir-element\">" +
+          "<div class=\"ed-bloc__outils\">" +
+          "<span class=\"ed-poignee\" aria-hidden=\"true\" title=\"Glisser pour déplacer\">⋮⋮</span>" +
+          "<span class=\"ed-bloc__type\">" + esc(el.genre === "question" ? NOMS_FAMILLES[M.famille(typeElement(el))] : el.genre === "matrice" ? "Tableau" : el.genre === "media" ? (NOMS_MEDIAS[el.type] || "Média") : "Texte") + "</span>" +
+          badges +
+          (obligatoirePossible ? "<div class=\"fr-checkbox-group fr-checkbox-group--sm ed-bloc__obligatoire\"><input type=\"checkbox\" id=\"ob-" + el.id + "\" data-obligatoire=\"" + el.id + "\"" + (el.obligatoire ? " checked" : "") + ">" +
+            "<label class=\"fr-label\" for=\"ob-" + el.id + "\">Obligatoire</label></div>" : "") +
+          "<span class=\"ed-bloc__actions\">" +
+          htmlBoutonIcone("monter-element", "fr-icon-arrow-up-line", "Monter", "data-id=\"" + el.id + "\"") +
+          htmlBoutonIcone("descendre-element", "fr-icon-arrow-down-line", "Descendre", "data-id=\"" + el.id + "\"") +
+          htmlBoutonIcone("supprimer-element", "fr-icon-delete-line", "Retirer du questionnaire", "data-id=\"" + el.id + "\"") +
+          "</span></div>" +
+          "<div class=\"ed-bloc__rendu\" data-rendu=\"" + el.id + "\"></div></li>";
+      });
+      html += htmlInserer(etape, els.length);
+      html += "</ol></div>";
+    });
+    html += "<button type=\"button\" class=\"fr-btn fr-btn--secondary fr-icon-add-line fr-btn--icon-left\" data-action=\"ajouter-etape\">Ajouter une étape</button>";
+    return html;
+  }
+
+  // Le rendu DSFR de chaque bloc : les champs ne se remplissent pas (ce n'est pas l'Aperçu),
+  // seul l'intitulé se modifie sur place.
+  function monterRendus(racine) {
+    var champs = champsPourRendu();
+    var mention = E.config.mentionObligatoire || "asterisque";
+    Array.prototype.forEach.call(racine.querySelectorAll("[data-description]"), function (n) {
+      var et = trouverEtape(n.getAttribute("data-description"));
+      if (et) { n.innerHTML = R.formater(et.description || ""); }
+    });
+    Array.prototype.forEach.call(racine.querySelectorAll("[data-rendu]"), function (zone) {
+      var el = M.trouverElement(E.config, zone.getAttribute("data-rendu"));
+      if (!el) { return; }
+      var r = null;
+      try { r = R.element(el, champs, { mentionObligatoire: mention, apercu: true }); } catch (e) { r = null; }
+      if (!r || !r.noeud) {
+        zone.innerHTML = "<p class=\"fr-text--sm ed-bloc__vide\">" + esc(libelleElement(el)) + "</p>";
+        return;
+      }
+      var n = r.noeud;
+      // Champs inertes : ni saisie ni focus ; les étiquettes ne renvoient plus vers un champ.
+      Array.prototype.forEach.call(n.querySelectorAll("input, select, textarea, button, a"), function (c) {
+        c.setAttribute("tabindex", "-1"); c.setAttribute("aria-hidden", "true");
+      });
+      Array.prototype.forEach.call(n.querySelectorAll("label[for]"), function (l) { l.removeAttribute("for"); });
+      Array.prototype.forEach.call(n.querySelectorAll("[id]"), function (c) { c.removeAttribute("id"); });
+      zone.appendChild(n);
+      // Intitulé modifiable sur place (questions, tableaux, titre d'un texte).
+      var champ = el.genre === "texte" ? "titre" : (el.genre === "question" || el.genre === "matrice") ? "libelle" : null;
+      var valeur = champ ? String(el[champ] || "").trim() : "";
+      if (!champ || !valeur) { return; }
+      var marcheur = document.createTreeWalker(n, NodeFilter.SHOW_TEXT, null);
+      var noeud;
+      while ((noeud = marcheur.nextNode())) {
+        if (noeud.nodeValue.trim() === valeur) {
+          var span = document.createElement("span");
+          span.className = "ed-libelle-inline";
+          span.setAttribute("contenteditable", "true");
+          span.setAttribute("role", "textbox");
+          span.setAttribute("aria-label", champ === "titre" ? "Titre du texte" : "Intitulé, modifiable");
+          span.setAttribute("data-libelle-inline", el.id);
+          span.setAttribute("data-champ", champ);
+          span.setAttribute("spellcheck", "true");
+          span.textContent = noeud.nodeValue;
+          noeud.parentNode.replaceChild(span, noeud);
+          break;
+        }
+      }
+    });
+  }
+
 
   function rafraichirProprietes() {
     var p = $("#proprietes");
@@ -1216,7 +1376,15 @@
     E.config.etapes.forEach(function (e) { nettoyer(e); (e.elements || []).forEach(nettoyer); });
   }
 
-  function ajouterQuestion(idEtape, valeur) {
+  // Place un nouvel élément dans l'étape : à la position demandée (mode Construction), sinon à la fin.
+  function placerElement(etape, el, position) {
+    etape.elements = etape.elements || [];
+    var k = position === null || position === undefined || position === "" || isNaN(Number(position)) ? etape.elements.length : Math.max(0, Math.min(Number(position), etape.elements.length));
+    etape.elements.splice(k, 0, el);
+    E.insertion = null;
+  }
+
+  function ajouterQuestion(idEtape, valeur, position) {
     var etape = trouverEtape(idEtape);
     var el;
     if (valeur.indexOf("col:") === 0) {
@@ -1234,8 +1402,7 @@
       };
       if (p[0] === "Choice" || p[0] === "ChoiceList") { el.choix = ["Option 1", "Option 2"]; }
     }
-    etape.elements = etape.elements || [];
-    etape.elements.push(el);
+    placerElement(etape, el, position);
     E.selection = { type: "element", id: el.id };
   }
 
@@ -1248,6 +1415,19 @@
     var id = b.getAttribute("data-id");
     var structureChangee = true;
 
+    // Mode Construction : choisir un bloc ne redessine pas le questionnaire (un intitulé peut être en cours de saisie).
+    if (action === "choisir-element" && E.modeQuestions === "construction") {
+      if (ev.target.closest("[data-libelle-inline]")) { E.selection = { type: "element", id: id }; marquerChoisi(id); rafraichirProprietes(); return; }
+      E.selection = { type: "element", id: id }; marquerChoisi(id); rafraichirProprietes(); return;
+    }
+    if (action === "inserer") {
+      var cle = b.getAttribute("data-etape") + ":" + b.getAttribute("data-position");
+      E.insertion = E.insertion === cle ? null : cle;
+      rafraichirStructure();
+      var sel = document.querySelector(".ed-inserer__menu select");
+      if (sel) { sel.focus(); }
+      return;
+    }
     switch (action) {
       case "choisir-etape": E.selection = { type: "etape", id: id }; structureChangee = false; break;
       case "choisir-element": E.selection = { type: "element", id: id }; structureChangee = false; break;
@@ -1277,8 +1457,7 @@
       case "ajouter-texte":
         var et = trouverEtape(b.getAttribute("data-etape"));
         var t = { id: M.nouvelId("t"), genre: "texte", style: "paragraphe", titre: "", texte: "", condition: null };
-        et.elements = et.elements || [];
-        et.elements.push(t);
+        placerElement(et, t, b.getAttribute("data-position"));
         E.selection = { type: "element", id: t.id };
         break;
       case "ajouter-matrice":
@@ -1286,15 +1465,13 @@
         var mx = { id: M.nouvelId("m"), genre: "matrice", libelle: "Nouveau tableau", aide: "", obligatoire: false,
           lignes: [{ libelle: "Ligne 1", colonne: null }, { libelle: "Ligne 2", colonne: null }],
           colonnesChoix: ["Pas d'accord", "D'accord"], condition: null };
-        em.elements = em.elements || [];
-        em.elements.push(mx);
+        placerElement(em, mx, b.getAttribute("data-position"));
         E.selection = { type: "element", id: mx.id };
         break;
       case "ajouter-media":
         var ei = trouverEtape(b.getAttribute("data-etape"));
         var md = { id: M.nouvelId("i"), genre: "media", type: "image", adresse: "", titre: "", description: "", condition: null };
-        ei.elements = ei.elements || [];
-        ei.elements.push(md);
+        placerElement(ei, md, b.getAttribute("data-position"));
         E.selection = { type: "element", id: md.id };
         break;
       case "ajouter-etape":
@@ -1368,10 +1545,35 @@
     // Changement d'onglet
     if (t.name === "onglet") { if (finale) { E.vue = t.value; afficher(); } return; }
 
+    // Bascule Liste / Construction des questions
+    if (t.name === "ed-mode") {
+      if (finale) { E.modeQuestions = t.value; try { localStorage.setItem("qd-mode-questions", t.value); } catch (e) { /* stockage indisponible */ } afficherQuestions(); }
+      return;
+    }
+    // Mode Construction : intitulé modifié directement dans le questionnaire
+    if (t.hasAttribute && t.hasAttribute("data-libelle-inline")) {
+      var oi = M.trouverElement(E.config, t.getAttribute("data-libelle-inline"));
+      if (oi) {
+        var champI = t.getAttribute("data-champ") || "libelle";
+        oi[champI] = t.textContent.replace(/\s+/g, " ").trim();
+        marquerModifie(true);
+        var pl = document.getElementById("p-" + champI);
+        if (pl && E.selection && E.selection.id === oi.id) { pl.value = oi[champI]; }
+      }
+      return;
+    }
+    // Mode Construction : case « Obligatoire » d'un bloc
+    if (t.hasAttribute && t.hasAttribute("data-obligatoire")) {
+      if (!finale) { return; }
+      var oo2 = M.trouverElement(E.config, t.getAttribute("data-obligatoire"));
+      if (oo2) { oo2.obligatoire = t.checked; E.selection = { type: "element", id: oo2.id }; marquerModifie(true); rafraichirStructure(); rafraichirProprietes(); }
+      return;
+    }
+
     // Ajout de question
     if (t.getAttribute("data-action") === "ajouter-question") {
       if (finale && t.value) {
-        ajouterQuestion(t.getAttribute("data-etape"), t.value);
+        ajouterQuestion(t.getAttribute("data-etape"), t.value, t.getAttribute("data-position"));
         marquerModifie(true);
         rafraichirStructure();
         rafraichirProprietes();
@@ -1501,6 +1703,15 @@
       // Saisie de texte : on ne remplace que l'intitulé, pour ne pas perdre un clic en cours sur un bouton voisin.
       var libelleListe = document.querySelector(".ed-item.est-choisi .ed-item__libelle");
       if (libelleListe) { libelleListe.textContent = libelleElement(o); }
+      // Mode Construction : le questionnaire suit la saisie, après une courte pause.
+      if (E.modeQuestions === "construction") {
+        clearTimeout(E.minuteurConstruction);
+        E.minuteurConstruction = setTimeout(function () {
+          var a = document.activeElement;
+          if (a && a.closest && a.closest("#structure")) { return; }
+          rafraichirStructure();
+        }, 300);
+      }
     }
   }
 
@@ -1592,6 +1803,22 @@
   }
 
   document.addEventListener("click", surClic);
+  // Un bloc se glisse par sa barre d'outils ; pendant la saisie d'un intitulé, il ne se glisse pas (sélection du texte).
+  document.addEventListener("mousedown", function (ev) {
+    var t = ev.target;
+    var bloc = t && t.closest && t.closest(".ed-bloc");
+    if (bloc) { bloc.draggable = !(t.closest("[data-libelle-inline]")); }
+  });
+  document.addEventListener("keydown", function (ev) {
+    var t = ev.target;
+    if (t && t.hasAttribute && t.hasAttribute("data-libelle-inline") && ev.key === "Enter") { ev.preventDefault(); t.blur(); }
+    if (ev.key === "Escape" && E.insertion) { E.insertion = null; rafraichirStructure(); }
+  });
+  // Mode Construction : à la sortie d'un intitulé, le questionnaire est redessiné (le panneau suit déjà la saisie).
+  document.addEventListener("focusout", function (ev) {
+    var t = ev.target;
+    if (t && t.hasAttribute && t.hasAttribute("data-libelle-inline")) { setTimeout(function () { var a = document.activeElement; if (!(a && a.hasAttribute && a.hasAttribute("data-libelle-inline"))) { rafraichirStructure(); } }, 0); }
+  });
   document.addEventListener("input", function (ev) { surSaisie(ev, false); });
   document.addEventListener("change", function (ev) { surSaisie(ev, true); });
   $("#enregistrer").addEventListener("click", function () { enregistrer(false).catch(function () {}); });

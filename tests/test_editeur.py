@@ -11,7 +11,7 @@ RACINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 mockjs = open(os.path.join(RACINE, 'tests', 'grist-mock.js')).read()
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROME') or None, args=['--no-sandbox'])
-    pg = b.new_page(viewport={'width': 1400, 'height': 1100})
+    pg = b.new_page(viewport={'width': 1400, 'height': 1400})  # la bascule Liste / Construction ajoute une ligne : toute la liste reste visible pour le glisser-déposer
     erreurs = []
     pg.on('pageerror', lambda e: erreurs.append(str(e)))
     pg.route('https://docs.getgrist.com/grist-plugin-api.js', lambda r: r.fulfill(status=200, content_type='application/javascript', body=mockjs))

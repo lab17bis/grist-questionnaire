@@ -63,13 +63,20 @@ Le modèle [`modele/modele-grist-questionnaire.grist`](modele/modele-grist-quest
 
 | Onglet de l'éditeur | Ce qu'on y règle |
 | --- | --- |
-| Réglages › Questions | Étapes, questions (à partir des colonnes existantes ou de nouvelles colonnes), blocs de texte, tableaux de choix, médias, options de réponse, conditions d'affichage, déplacement par glisser-déposer |
+| Réglages › Questions | En vue Liste ou Construction : étapes, questions (à partir des colonnes existantes ou de nouvelles colonnes), blocs de texte, tableaux de choix, médias, options de réponse, conditions d'affichage, déplacement par glisser-déposer |
 | Réglages › Textes | Titre, introduction, bouton d'envoi, message de confirmation, période de réponse, mentions sur les données |
 | Réglages › Export et import | Configuration en JSON, à copier ou à reprendre dans un autre document (aucune réponse) |
 | En-tête et pied | Logo, bloc-marque, titre, sous-titre, boutons, pied de page, mention d'accessibilité |
 | Aperçu | Le questionnaire tel qu'il s'affichera, conditions comprises |
 | Publication | Connexion au formulaire publié, lien à diffuser, code d'intégration |
 | Statistiques | Visites des pages du document : par jour, par heure, par page (voir « Statistiques de visite ») |
+
+**Deux façons de construire les questions.** En haut de *Réglages › Questions*, une bascule choisit l'affichage :
+
+- **Liste** : la vue condensée de chaque étape (type, obligatoire, conditions), pratique pour un long questionnaire ;
+- **Construction** : le questionnaire tel qu'il s'affichera, au DSFR. On clique un intitulé pour le renommer sur place, on coche *Obligatoire* sur le bloc, on glisse un bloc pour le déplacer (y compris vers une autre étape), et le bouton *+* entre deux blocs insère une question, un texte, un tableau ou un média à cet endroit. Les autres réglages (aide, choix proposés, conditions, présentation) restent dans le panneau de droite, qui suit la saisie.
+
+Le choix de l'affichage est gardé par le navigateur. L'onglet *Aperçu* reste le questionnaire à essayer, sans rien modifier.
 
 Les réglages sont enregistrés en JSON dans la **description de la colonne `Config_questionnaire`** de la table. Ne supprimez pas cette colonne.
 

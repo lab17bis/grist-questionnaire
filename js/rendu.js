@@ -795,6 +795,50 @@
     return null;
   }
 
+  // Un élément du questionnaire (question, tableau, média ou texte) rendu au DSFR.
+  // Renvoie { noeud, question } (question : pour les questions et les tableaux), ou null.
+  // Utilisé par le formulaire et par le mode Construction de l'éditeur.
+  function construireElement(el, champs, options) {
+    options = options || {};
+    if (el.genre === "question") {
+      var champ = (champs || {})[el.colonne] || { type: el.type, choix: el.choix };
+      var q = construireQuestion(el, champ, { mentionObligatoire: options.mentionObligatoire });
+      q.typeGrist = champ.type || el.type;
+      return { noeud: q.noeud, question: q };
+    }
+    if (el.genre === "matrice") {
+      var qm = construireMatrice(el, { mentionObligatoire: options.mentionObligatoire });
+      return { noeud: qm.noeud, question: qm };
+    }
+    if (el.genre === "media") {
+      var blocMedia = construireMedia(el, { apercu: !!options.apercu });
+      return blocMedia ? { noeud: blocMedia } : null;
+    }
+    if (el.genre === "texte") {
+      var bloc;
+      if (el.style === "encadre") {
+        bloc = h("div", { class: "fr-callout" }, [
+          el.titre ? h("h3", { class: "fr-callout__title", text: el.titre }) : null,
+          h("div", { class: "fr-callout__text", html: formater(el.texte) })
+        ]);
+      } else if (el.style === "information") {
+        bloc = h("div", { class: "fr-alert fr-alert--info" + (el.titre ? "" : " fr-alert--sm") }, [
+          el.titre ? h("h3", { class: "fr-alert__title", text: el.titre }) : null,
+          h("div", { html: formater(el.texte) })
+        ]);
+      } else if (el.style === "intertitre") {
+        bloc = h("h3", { class: "fr-h5 qd-intertitre", text: el.titre || el.texte || "" });
+      } else {
+        bloc = h("div", { class: "qd-paragraphe" }, [
+          el.titre ? h("h3", { class: "fr-h6", text: el.titre }) : null,
+          h("div", { html: formater(el.texte) })
+        ]);
+      }
+      return { noeud: h("div", { class: "qd-element", "data-element": el.id }, [bloc]) };
+    }
+    return null;
+  }
+
   function monter(conteneur, options) {
     var config = options.config || {};
     var champs = options.champs || {};
@@ -843,41 +887,10 @@
       var section = h("section", { class: "qd-etape", "data-etape": etape.id, hidden: true });
       if (etape.description) { section.appendChild(h("div", { class: "qd-etape-description", html: formater(etape.description) })); }
       (etape.elements || []).forEach(function (el) {
-        if (el.genre === "question") {
-          var champ = champs[el.colonne] || { type: el.type, choix: el.choix };
-          var q = construireQuestion(el, champ, { mentionObligatoire: mention });
-          q.typeGrist = champ.type || el.type;
-          questions[el.id] = q;
-          section.appendChild(q.noeud);
-        } else if (el.genre === "matrice") {
-          var qm = construireMatrice(el, { mentionObligatoire: mention });
-          questions[el.id] = qm;
-          section.appendChild(qm.noeud);
-        } else if (el.genre === "media") {
-          var blocMedia = construireMedia(el, { apercu: !!options.apercu });
-          if (blocMedia) { section.appendChild(blocMedia); }
-        } else if (el.genre === "texte") {
-          var bloc;
-          if (el.style === "encadre") {
-            bloc = h("div", { class: "fr-callout" }, [
-              el.titre ? h("h3", { class: "fr-callout__title", text: el.titre }) : null,
-              h("div", { class: "fr-callout__text", html: formater(el.texte) })
-            ]);
-          } else if (el.style === "information") {
-            bloc = h("div", { class: "fr-alert fr-alert--info" + (el.titre ? "" : " fr-alert--sm") }, [
-              el.titre ? h("h3", { class: "fr-alert__title", text: el.titre }) : null,
-              h("div", { html: formater(el.texte) })
-            ]);
-          } else if (el.style === "intertitre") {
-            bloc = h("h3", { class: "fr-h5 qd-intertitre", text: el.titre || el.texte || "" });
-          } else {
-            bloc = h("div", { class: "qd-paragraphe" }, [
-              el.titre ? h("h3", { class: "fr-h6", text: el.titre }) : null,
-              h("div", { html: formater(el.texte) })
-            ]);
-          }
-          section.appendChild(h("div", { class: "qd-element", "data-element": el.id }, [bloc]));
-        }
+        var r = construireElement(el, champs, { mentionObligatoire: mention, apercu: !!options.apercu });
+        if (!r) { return; }
+        if (r.question) { questions[el.id] = r.question; }
+        section.appendChild(r.noeud);
       });
       sections[etape.id] = section;
       formulaire.appendChild(section);
@@ -1185,6 +1198,7 @@
 
   global.QuestionnaireRendu = {
     monter: monter,
+    element: construireElement,
     periodeReponse: periodeReponse,
     formater: formater,
     echapper: echapper,

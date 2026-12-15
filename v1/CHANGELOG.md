@@ -2,7 +2,21 @@
 
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
+## 2026-12-15 (mode Construction)
+- *Réglages › Questions* : bascule **Liste / Construction**. Le mode Construction montre le questionnaire tel qu'il s'affichera, au DSFR : intitulé modifiable sur place, case *Obligatoire* sur chaque bloc, glisser-déposer (y compris d'une étape à l'autre), bouton *+* pour insérer un élément entre deux blocs. Le panneau des propriétés reste à droite et le questionnaire suit la saisie. La vue Liste et l'onglet Aperçu sont inchangés ; le choix de l'affichage est gardé par le navigateur.
+- Rendu : un élément du questionnaire peut être rendu seul (`QuestionnaireRendu.element`), utilisé par le formulaire et par le mode Construction. Aucun changement pour les personnes qui répondent.
+
+## 2026-12-15 (modèle)
+- Modèle `.grist` : les widgets pointent vers l'adresse stable `…/v1/` (au lieu de la version en cours à la racine du dépôt).
+
+## 2026-12-09 (mise en page, score)
+- Mise en page, suite : un volet repliable (`<details>`) ne fait plus déborder les champs de 2 rem ; le fichier partagé `commun/espacement.css` règle l'espace entre cases à cocher, champs et boutons dans tout le widget.
+- Correction : des cases à cocher, des champs ou des boutons qui se suivaient se touchaient (par exemple « Proposer d'envoyer une autre réponse » et « Prévenir quand des étapes sont masquées » dans l'onglet *Textes* ; les boutons Monter et Descendre d'un classement). L'espacement est désormais le même dans tous les onglets de l'éditeur.
+- Le score n'est plus proposé dans l'éditeur. Un questionnaire qui l'a déjà activé continue de calculer son score et garde ses réglages.
+
 ## 2026-12-08 (colonnes vides, exemple complet)
+- Amélioration : une étape dont tous les éléments sont masqués par leurs conditions est sautée au lieu de s'afficher vide. Le bouton « Envoyer » apparaît donc à la vraie dernière étape visible.
+- Correction : la phrase « Les étapes qui ne correspondent pas à vos réponses ne sont pas affichées » s'affichait à toutes les étapes sur la page publique (le style du DSFR annulait l'attribut `hidden`). Elle n'apparaît de nouveau qu'à la dernière étape, quand des étapes sont masquées par leurs conditions.
 - Correction : une colonne ajoutée sans formule (ce que Grist crée à l'ajout d'une colonne, y compris par *Nouvelle colonne* dans l'éditeur) est une colonne « vide » pour Grist. L'éditeur la traitait comme une formule et l'écartait du formulaire publié : champs et listes liées manquants. Elle est désormais traitée comme une colonne de données ; les nouvelles colonnes sont créées comme telles. Les documents déjà en service en profitent sans rien changer. Nouveau test `tests/test_colonnes_vides.py`.
 - Nouvel exemple `exemples/questionnaire-demo-complet.json` : tous les types de blocs, de médias et de questions, avec étape et éléments conditionnels (médias de démonstration dans `exemples/media/`), et `tests/test_demo_complet.py` qui vérifie chaque champ.
 
