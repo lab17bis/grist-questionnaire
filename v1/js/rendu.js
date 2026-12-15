@@ -327,8 +327,11 @@
         });
     },
     etablissement: function (terme) {
+      // Un critère « search » par mot : « lycée jean jaurès reims » trouve le bon établissement (le paramètre q seul classe mal).
+      var mots = String(terme).replace(/["\\]/g, " ").split(/\s+/).filter(Boolean).slice(0, 6);
+      var cond = "etat=\"OUVERT\"" + mots.map(function (m) { return " AND search(\"" + m + "\")"; }).join("");
       var u = "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-annuaire-education/records?limit=8&where=" +
-        encodeURIComponent("etat=\"OUVERT\"") + "&q=" + encodeURIComponent(terme);
+        encodeURIComponent(cond);
       return fetch(u).then(function (r) { if (!r.ok) { throw new Error("annuaire"); } return r.json(); })
         .then(function (j) {
           return (j.results || []).map(function (e) {

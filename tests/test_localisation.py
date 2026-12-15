@@ -47,6 +47,7 @@ with sync_playwright() as p:
     pg.keyboard.press('ArrowDown'); pg.keyboard.press('Enter'); pg.wait_for_timeout(200)
     verifier('établissement : choix au clavier', pg.locator('#essai #q-e').input_value() == 'Lycée Colbert (Reims)', pg.locator('#essai #q-e').input_value())
     verifier('annuaire interrogé sur le jeu de données', any('fr-en-annuaire-education' in u for u in appels), appels)
+    verifier('annuaire : un critère de recherche par mot', any('search%28%22' in u or 'search("' in u for u in appels), appels)
     pg.locator('#essai button[type=submit]').click(); pg.wait_for_timeout(500)
     env = pg.evaluate('window.ENVOYE') or {}
     verifier('envoi : colonnes liées remplies (adresse)', env.get('Commune') == 'Reims' and env.get('Dep') == 'Marne' and env.get('Lat') == 49.25, env)

@@ -2,6 +2,9 @@
 
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
+## 2026-12-15 (Recherche établissement)
+- Recherche d'établissement : un critère de recherche par mot (« lycée jean jaurès reims » trouve le bon établissement en premier)
+
 ## 2026-12-15 (Alertes de logique)
 - Éditeur : alerte immédiate (sur l'élément et en tête) quand une condition vise une question placée après ou elle-même, sans rien verrouiller
 
