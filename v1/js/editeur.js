@@ -42,6 +42,7 @@
     ["Text|courriel", "Adresse électronique"],
     ["Text|telephone", "Numéro de téléphone"],
     ["Text|lien", "Adresse web (lien)"],
+    ["Text|format", "Texte formaté (code, référence, regex)"],
     ["Text|heure", "Heure"],
     ["Numeric|nombre", "Nombre"],
     ["Int|nombre", "Nombre entier"],
@@ -49,6 +50,7 @@
     ["Date|date", "Date"],
     ["DateTime|datetime", "Date et heure"],
     ["Choice|radio", "Choix unique"],
+    ["Choice|civilite", "Civilité (Madame / Monsieur)"],
     ["ChoiceList|cases", "Choix multiples"],
     ["ChoiceList|classement", "Classement par ordre"],
     ["Bool|ouinon", "Oui / Non"],
@@ -75,8 +77,8 @@
 
   var STYLES_TEXTE = [
     ["paragraphe", "Paragraphe"],
-    ["intertitre", "Intertitre"],
-    ["encadre", "Mise en avant (encadré)"],
+    ["intertitre", "Titre de section"],
+    ["encadre", "Explication (encadré à liseré bleu)"],
     ["information", "Information (alerte bleue)"]
   ];
 
@@ -150,6 +152,7 @@
       return "Média : " + (m.length > 50 ? m.slice(0, 50) + "…" : (m || "adresse à renseigner"));
     }
     if (el.genre === "matrice") { return el.libelle || "Tableau sans titre"; }
+    if (el.genre === "repetable") { return el.libelle || "Bloc répétable sans titre"; }
     return el.libelle || el.colonne || "Question sans libellé";
   }
 
@@ -199,6 +202,9 @@
       if (el.genre === "matrice") {
         (el.lignes || []).forEach(function (l) { if (l.colonne) { u[l.colonne] = true; } });
       }
+      if (el.genre === "repetable") {
+        Object.keys(el.colonnes || {}).forEach(function (k) { (el.colonnes[k] || []).forEach(function (c) { if (c) { u[c] = true; } }); });
+      }
     });
     if (config.score && config.score.colonne) { u[config.score.colonne] = true; }
     return u;
@@ -224,6 +230,13 @@
         (el.lignes || []).forEach(function (l) {
           if (l.colonne && !colonne(l.colonne)) { noms.push(l.colonne); delete l.colonne; }
         });
+      } else if (el.genre === "repetable") {
+        Object.keys(el.colonnes || {}).forEach(function (k) {
+          el.colonnes[k] = (el.colonnes[k] || []).map(function (c) {
+            if (c && !colonne(c)) { noms.push(c); return null; }
+            return c;
+          });
+        });
       }
     });
     return noms;
@@ -243,6 +256,9 @@
       var el = o.element;
       if (el.genre === "question" && el.colonneAutre) { u[el.colonneAutre] = true; }
       if (el.genre === "matrice") { (el.lignes || []).forEach(function (l) { if (l.colonne) { u[l.colonne] = true; } }); }
+      if (el.genre === "repetable") {
+        Object.keys(el.colonnes || {}).forEach(function (k) { (el.colonnes[k] || []).forEach(function (c) { if (c) { u[c] = true; } }); });
+      }
     });
     return u;
   }
@@ -408,6 +424,8 @@
         } else if (el.genre === "matrice") {
           badges += "<span class=\"fr-badge fr-badge--sm\">Tableau</span>";
           if (el.obligatoire) { badges += "<span class=\"fr-badge fr-badge--sm fr-badge--info\">Obligatoire</span>"; }
+        } else if (el.genre === "repetable") {
+          badges += "<span class=\"fr-badge fr-badge--sm\">Bloc répétable</span>";
         } else if (el.genre === "media") {
           badges += "<span class=\"fr-badge fr-badge--sm fr-badge--grey\">" + esc(NOMS_MEDIAS[el.type] || "Média") + "</span>";
         } else {
@@ -657,6 +675,8 @@
           ["lien", "Lien de téléchargement seulement"]
         ]);
       }
+    } else if (obj.genre === "repetable") {
+      html += htmlReglagesRepetable(obj);
     } else if (obj.genre === "matrice") {
       html += "<h2 class=\"fr-h5\">Tableau de choix</h2>";
       html += "<p class=\"fr-text--sm\">Une réponse par ligne. Chaque ligne crée une colonne de choix dans la table Grist, à l'enregistrement.</p>";
@@ -696,6 +716,28 @@
       if (fam === "texte") {
         avance(champTexte("longueurMax", "Nombre maximal de caractères (facultatif)", obj.longueurMax || "", { type: "number" }), rempli(obj.longueurMax));
       }
+      if (fam === "texte" && obj.affichage === "format") {
+        var regexMode = obj.formatMode === "regex";
+        html += champSelect("formatMode", "Mode du format", regexMode ? "regex" : "simple", [["simple", "Simple : chiffres, lettres, caractères spéciaux"], ["regex", "Avancé : expression régulière"]]);
+        if (!regexMode) {
+          html += champCase("formatChiffres", "Chiffres acceptés", obj.formatChiffres !== false);
+          html += champCase("formatLettres", "Lettres acceptées", obj.formatLettres !== false);
+          html += champCase("formatSpeciaux", "Caractères spéciaux acceptés (espaces, tirets, ponctuation…)", !!obj.formatSpeciaux);
+          html += champTexte("longueurMin", "Nombre minimal de caractères (facultatif)", obj.longueurMin || "", { type: "number" });
+        } else {
+          html += champTexte("formatRegex", "Expression régulière", obj.formatRegex || "", { aide: "Ce qui est saisi doit correspondre en entier, par exemple : [0-9]{5} pour un code postal." });
+          html += champTexte("formatExemple", "Exemple de saisie valide (non affiché)", obj.formatExemple || "", { aide: "Sert seulement à vérifier l'expression ci-dessus." });
+          if (obj.formatRegex && obj.formatExemple) {
+            var reTest = M.expressionFormat(obj);
+            html += "<p class=\"fr-text--sm " + (reTest ? (reTest.test(obj.formatExemple) ? "fr-icon-success-fill ed-test-ok" : "fr-icon-error-fill ed-test-ko") : "fr-icon-error-fill ed-test-ko") + "\">" +
+              (reTest ? (reTest.test(obj.formatExemple) ? "L'exemple respecte l'expression." : "L'exemple ne respecte pas l'expression.") : "Expression régulière invalide.") + "</p>";
+          } else if (obj.formatRegex && !M.expressionFormat(obj)) {
+            html += "<p class=\"fr-text--sm fr-icon-error-fill ed-test-ko\">Expression régulière invalide.</p>";
+          }
+        }
+        html += champTexte("formatIndication", "Indication sur le format attendu (affichée)", obj.formatIndication || "", { aide: "S'affiche sous l'intitulé, par exemple : 5 chiffres." });
+        html += champTexte("formatMessage", "Message d'erreur si la saisie est invalide (facultatif)", obj.formatMessage || "", { aide: "Un message par défaut est affiché si vous laissez vide." });
+      }
       if (fam === "nombre" && obj.affichage === "echelle") {
         html += champTexte("min", "Note la plus basse", obj.min === undefined ? "" : obj.min, { type: "number", aide: "Par défaut 1." });
         html += champTexte("max", "Note la plus haute", obj.max === undefined ? "" : obj.max, { type: "number", aide: "Par défaut 5. Onze notes au plus." });
@@ -703,8 +745,35 @@
         html += champTexte("libelleCentre", "Sens de la note du milieu (facultatif)", obj.libelleCentre || "", { aide: "Affiché seulement si le nombre de notes est impair, par exemple : Neutre." });
         html += champTexte("libelleMax", "Sens de la note la plus haute (facultatif)", obj.libelleMax || "", { aide: "Par exemple : Tout à fait satisfait." });
       } else if (fam === "nombre") {
+        html += champCase("positif", "Nombre positif uniquement", !!obj.positif);
+        if (String(type).indexOf("Int") !== 0) {
+          avance(champTexte("decimalesMax", "Nombre maximal de décimales (facultatif)", obj.decimalesMax === undefined ? "" : obj.decimalesMax, { type: "number", aide: "0 : nombre entier. Vide : pas de limite." }), obj.decimalesMax !== undefined);
+        }
         avance(champTexte("min", "Valeur minimale (facultatif)", obj.min === undefined ? "" : obj.min, { type: "number" }), rempli(obj.min));
         avance(champTexte("max", "Valeur maximale (facultatif)", obj.max === undefined ? "" : obj.max, { type: "number" }), rempli(obj.max));
+      }
+      if (fam === "date") {
+        html += champSelect("contrainteDate", "Dates acceptées", obj.contrainteDate || "", [["", "Toutes"], ["naissance", "Date de naissance (de 1900 à aujourd'hui)"],
+          ["passe", "Dans le passé uniquement"], ["futur", "Dans le futur uniquement"], ["bornes", "Entre deux dates"]]);
+        if (obj.contrainteDate === "bornes") {
+          html += champTexte("dateMin", "À partir du (facultatif)", obj.dateMin || "", { type: "date" });
+          html += champTexte("dateMax", "Jusqu'au (facultatif)", obj.dateMax || "", { type: "date" });
+        }
+      }
+      if (fam === "choix") {
+        var parents = questionsAvant(E.selection).filter(function (x) { return x.genre === "question" && !x.pseudo && M.famille(typeElement(x)) === "choix" && x.id !== obj.id; });
+        if (parents.length) {
+          var lie = obj.liee || null, parentLie = lie && parents.filter(function (x) { return x.id === lie.question; })[0];
+          var htmlLiee = champSelect("lieeQuestion", "Liste dépendante d'une autre question", lie ? lie.question : "",
+            [["", "Non (liste indépendante)"]].concat(parents.map(function (x) { return [x.id, x.libelle || x.colonne]; })),
+            "Les choix proposés changent selon la réponse à cette question (par exemple dessert puis fromage). Affichée en liste déroulante.");
+          if (parentLie) {
+            choixElement(parentLie).forEach(function (valeurParent, k) {
+              htmlLiee += champTexte("lieeVal:" + k, "Quand « " + valeurParent + " » est choisi", ((lie.valeurs || {})[valeurParent] || []).join("\n"), { multiligne: true, lignes: 3, aide: "Un choix par ligne." });
+            });
+          }
+          avance(htmlLiee, !!lie);
+        }
       }
       if (fam === "choix" || fam === "choix_multiple") {
         if (!constr) html += champTexte("choix", "Choix proposés", choixAffiches(obj).join("\n"), {
@@ -973,6 +1042,7 @@
     html += "<optgroup label=\"Autres éléments (sans colonne)\">" +
       "<option value=\"genre:texte\">Bloc de texte</option>" +
       "<option value=\"genre:matrice\">Tableau de choix</option>" +
+      "<option value=\"genre:repetable\">Bloc répétable (mêmes champs, plusieurs fois)</option>" +
       "<option value=\"genre:media\">Média (image, audio, vidéo)</option></optgroup>";
     return html;
   }
@@ -1043,7 +1113,7 @@
         html += "<li class=\"ed-item ed-bloc" + (choisi ? " est-choisi" : "") + "\" draggable=\"true\" data-id=\"" + el.id + "\" data-action=\"choisir-element\">" +
           "<div class=\"ed-bloc__outils\">" +
           "<span class=\"ed-poignee\" aria-hidden=\"true\" title=\"Glisser pour déplacer\">⋮⋮</span>" +
-          "<span class=\"ed-bloc__type\">" + esc(el.genre === "question" ? NOMS_FAMILLES[M.famille(typeElement(el))] : el.genre === "matrice" ? "Tableau" : el.genre === "media" ? (NOMS_MEDIAS[el.type] || "Média") : "Texte") + "</span>" +
+          "<span class=\"ed-bloc__type\">" + esc(el.genre === "question" ? NOMS_FAMILLES[M.famille(typeElement(el))] : el.genre === "matrice" ? "Tableau" : el.genre === "repetable" ? "Bloc répétable" : el.genre === "media" ? (NOMS_MEDIAS[el.type] || "Média") : "Texte") + "</span>" +
           badges +
           (obligatoirePossible ? "<div class=\"fr-checkbox-group fr-checkbox-group--sm ed-bloc__obligatoire\"><input type=\"checkbox\" id=\"ob-" + el.id + "\" data-obligatoire=\"" + el.id + "\"" + (el.obligatoire ? " checked" : "") + ">" +
             "<label class=\"fr-label\" for=\"ob-" + el.id + "\">Obligatoire</label></div>" : "") +
@@ -1094,7 +1164,7 @@
       zone.appendChild(n);
       monterPropositions(n, el, champs);
       // Intitulé modifiable sur place (questions, tableaux, titre d'un texte).
-      var champ = el.genre === "texte" ? "titre" : (el.genre === "question" || el.genre === "matrice") ? "libelle" : null;
+      var champ = el.genre === "texte" ? "titre" : (el.genre === "question" || el.genre === "matrice" || el.genre === "repetable") ? "libelle" : null;
       var valeur = champ ? String(el[champ] || "").trim() : "";
       if (!champ || !valeur) { return; }
       var marcheur = document.createTreeWalker(n, NodeFilter.SHOW_TEXT, null);
@@ -1657,6 +1727,32 @@
         });
       }
 
+      // 1b-bis. Blocs répétables : une colonne par champ et par répétition (jusqu'au maximum).
+      var reps = [];
+      M.elementsOrdonnes(E.config).forEach(function (o) {
+        var g = o.element;
+        if (g.genre !== "repetable") { return; }
+        g.colonnes = g.colonnes || {};
+        (g.champs || []).forEach(function (c) {
+          var liste = g.colonnes[c.id] = g.colonnes[c.id] || [];
+          for (var k = 1; k <= M.maxRepetable(g); k++) { if (!liste[k - 1]) { reps.push({ g: g, c: c, k: k }); } }
+        });
+      });
+      if (reps.length) {
+        var resR = await grist.docApi.applyUserActions(reps.map(function (r) {
+          var nomR = M.nomColonneRepetition(r.g, r.c, r.k);
+          var infoR = { type: r.c.type || "Text", label: nomR, isFormula: false };
+          if (r.c.choix && r.c.choix.length) { infoR.widgetOptions = JSON.stringify({ choices: r.c.choix.slice() }); }
+          if (r.c.affichage === "lien") { infoR.widgetOptions = JSON.stringify({ widget: "HyperLink" }); }
+          return ["AddColumn", E.tableId, sanitizerColId(nomR), infoR];
+        }));
+        reps.forEach(function (r, i) {
+          var idCol = resR.retValues[i].colId;
+          r.g.colonnes[r.c.id][r.k - 1] = idCol;
+          noterColonneCreee(idCol);
+        });
+      }
+
       // 1c. Les choix des colonnes existantes suivent le tableau (colonnes) et l'option « Autre ».
       M.elementsOrdonnes(E.config).forEach(function (o) {
         var el = o.element;
@@ -1786,6 +1882,57 @@
     E.insertion = null;
   }
 
+  // Une liste dépendante : la colonne Grist reçoit l'ensemble des choix de toutes les listes.
+  function majChoixLies(o) {
+    if (!o.liee) { return; }
+    var tous = [];
+    Object.keys(o.liee.valeurs || {}).forEach(function (k) {
+      o.liee.valeurs[k].forEach(function (c) { if (tous.indexOf(c) < 0) { tous.push(c); } });
+    });
+    if (!tous.length) { return; }
+    o.choix = tous;
+    if (o.colonne && !o.aCreer) { E.choixModifies[o.colonne] = tous; }
+  }
+
+  // Bloc répétable : mêmes champs, répétés de « min » à « max » fois ; une colonne Grist par champ et par répétition.
+  function htmlReglagesRepetable(g) {
+    var mini = Math.max(1, M.minRepetable(g)), maxi = M.maxRepetable(g);
+    var html = "<h2 class=\"fr-h5\">Bloc répétable</h2>";
+    html += "<p class=\"fr-text--sm\">La personne répond une première fois, puis ajoute d'autres fois (autant que le maximum). " +
+      "Chaque champ crée une colonne par répétition dans la table Grist, à l'enregistrement : <strong>" +
+      ((g.champs || []).length * maxi) + " colonne(s)</strong> pour ce bloc.</p>";
+    html += champTexte("libelle", "Titre du bloc", g.libelle || "");
+    html += champTexte("aide", "Texte d'aide", g.aide || "");
+    html += champTexte("libelleItem", "Nom d'une répétition", g.libelleItem || "", { aide: "Affiché avant le numéro : « Responsable 1 », « Responsable 2 »…" });
+    html += "<div class=\"ed-deux\">" +
+      champTexte("min", "Minimum de répétitions", String(mini), { type: "number" }) +
+      champTexte("max", "Maximum de répétitions", String(maxi), { type: "number", aide: "Au plus " + M.MAX_REPETITIONS + "." }) + "</div>";
+    html += "<h3 class=\"fr-h6\">Champs du bloc</h3>";
+    (g.champs || []).forEach(function (c, i) {
+      var cle = TYPES_NOUVELLE_QUESTION.filter(function (t) { return t[0] === (c.type === "DateTime:Europe/Paris" ? "DateTime" : c.type) + "|" + c.affichage; })[0];
+      var choix = c.type === "Choice" || c.type === "ChoiceList";
+      html += "<div class=\"ed-rep-champ\" data-rep-champ=\"" + c.id + "\">" +
+        "<div class=\"fr-input-group\"><label class=\"fr-label\" for=\"rep-lib-" + c.id + "\">Champ " + (i + 1) + "</label>" +
+        "<input class=\"fr-input\" id=\"rep-lib-" + c.id + "\" data-prop=\"rep:" + c.id + ":libelle\" value=\"" + esc(c.libelle || "") + "\"></div>" +
+        "<div class=\"fr-select-group\"><label class=\"fr-label\" for=\"rep-typ-" + c.id + "\">Type</label>" +
+        "<select class=\"fr-select\" id=\"rep-typ-" + c.id + "\" data-prop=\"rep:" + c.id + ":type\">" +
+        TYPES_NOUVELLE_QUESTION.map(function (t) {
+          return "<option value=\"" + t[0] + "\"" + (cle && cle[0] === t[0] ? " selected" : "") + ">" + esc(t[1]) + "</option>";
+        }).join("") + "</select></div>" +
+        (choix ? "<div class=\"fr-input-group\"><label class=\"fr-label\" for=\"rep-cho-" + c.id + "\">Choix<span class=\"fr-hint-text\">Un par ligne.</span></label>" +
+          "<textarea class=\"fr-input\" rows=\"3\" id=\"rep-cho-" + c.id + "\" data-prop=\"rep:" + c.id + ":choix\">" + esc((c.choix || []).join("\n")) + "</textarea></div>" : "") +
+        "<div class=\"fr-checkbox-group fr-checkbox-group--sm\"><input type=\"checkbox\" id=\"rep-obl-" + c.id + "\" data-prop=\"rep:" + c.id + ":obligatoire\"" + (c.obligatoire ? " checked" : "") + ">" +
+        "<label class=\"fr-label\" for=\"rep-obl-" + c.id + "\">Obligatoire</label></div>" +
+        "<button type=\"button\" class=\"fr-btn fr-btn--tertiary fr-btn--sm fr-icon-delete-line fr-btn--icon-left\" data-action=\"rep-supprimer-champ\" data-id=\"" + g.id + "\" data-champ=\"" + c.id + "\">Retirer ce champ</button>" +
+        "</div>";
+    });
+    html += "<button type=\"button\" class=\"fr-btn fr-btn--secondary fr-btn--sm fr-icon-add-line fr-btn--icon-left\" data-action=\"rep-ajouter-champ\" data-id=\"" + g.id + "\">Ajouter un champ</button>";
+    html += "<details class=\"ed-avance\"><summary>Options avancées</summary>" +
+      champTexte("prefixe", "Début du nom des colonnes", g.prefixe || "", { aide: "Colonnes créées : « " + (g.prefixe || g.libelle || "Bloc") + " 1 - " + ((g.champs || [])[0] || {}).libelle + " », … Sans effet sur les colonnes déjà créées." }) +
+      champTexte("libelleAjout", "Texte du bouton d'ajout", g.libelleAjout || "") + "</details>";
+    return html;
+  }
+
   function ajouterQuestion(idEtape, valeur, position) {
     var etape = trouverEtape(idEtape);
     var el;
@@ -1797,6 +1944,13 @@
         el = { id: M.nouvelId("m"), genre: "matrice", libelle: "Nouveau tableau", aide: "", obligatoire: false,
           lignes: [{ id: M.nouvelId("l"), libelle: "Ligne 1", colonne: null }, { id: M.nouvelId("l"), libelle: "Ligne 2", colonne: null }],
           colonnesChoix: ["Pas d'accord", "D'accord"], condition: null };
+      } else if (genre === "repetable") {
+        el = { id: M.nouvelId("r"), genre: "repetable", libelle: "Responsable légal", prefixe: "Responsable", libelleItem: "Responsable",
+          aide: "", min: 1, max: 3, colonnes: {}, condition: null,
+          champs: [
+            { id: M.nouvelId("c"), libelle: "Nom", type: "Text", affichage: "court", obligatoire: true },
+            { id: M.nouvelId("c"), libelle: "Prénom", type: "Text", affichage: "court", obligatoire: true }
+          ] };
       } else {
         el = { id: M.nouvelId("i"), genre: "media", type: "image", adresse: "", titre: "", description: "", condition: null };
       }
@@ -1817,6 +1971,7 @@
         aide: "", obligatoire: false, type: typeGrist, affichage: p[1], aCreer: { type: typeGrist }
       };
       if (p[0] === "Choice" || p[0] === "ChoiceList") { el.choix = ["Option 1", "Option 2"]; }
+      if (p[1] === "civilite") { el.affichage = "radio"; el.libelle = "Civilité"; el.choix = ["Madame", "Monsieur"]; }
     }
     placerElement(etape, el, position);
     E.selection = { type: "element", id: el.id };
@@ -1890,6 +2045,19 @@
         supprimerReferences(id);
         if (E.selection && E.selection.id === id) { E.selection = null; }
         message("info", "Élément retiré du questionnaire. La colonne Grist et ses données sont conservées.");
+        break;
+      case "rep-ajouter-champ":
+        var gA = M.trouverElement(E.config, id);
+        if (gA) { gA.champs = gA.champs || []; gA.champs.push({ id: M.nouvelId("c"), libelle: "Nouveau champ", type: "Text", affichage: "court", obligatoire: false }); }
+        break;
+      case "rep-supprimer-champ":
+        var gS = M.trouverElement(E.config, id);
+        if (gS) {
+          var idc = b.getAttribute("data-champ");
+          gS.champs = (gS.champs || []).filter(function (c) { return c.id !== idc; });
+          // Les colonnes déjà créées restent dans la table (les données sont conservées).
+          if (gS.colonnes) { delete gS.colonnes[idc]; }
+        }
         break;
       case "ajouter-etape":
         var n = { id: M.nouvelId("e"), titre: "Nouvelle étape", description: "", condition: null, elements: [] };
@@ -2113,6 +2281,21 @@
         dest.elements = dest.elements || [];
         dest.elements.push(o);
       }
+    } else if (prop.indexOf("rep:") === 0) {
+      var parties = prop.split(":"), champR = (o.champs || []).filter(function (c) { return c.id === parties[1]; })[0];
+      if (champR) {
+        if (parties[2] === "libelle") { champR.libelle = valeur; }
+        else if (parties[2] === "obligatoire") { champR.obligatoire = !!valeur; }
+        else if (parties[2] === "choix") { champR.choix = valeur.split("\n").map(function (x) { return x.trim(); }).filter(Boolean); }
+        else if (parties[2] === "type") {
+          var pt = valeur.split("|");
+          champR.type = pt[0] === "DateTime" ? "DateTime:Europe/Paris" : pt[0];
+          champR.affichage = pt[1];
+          if (pt[1] === "civilite") { champR.affichage = "radio"; champR.choix = ["Madame", "Monsieur"]; }
+          else if ((pt[0] === "Choice" || pt[0] === "ChoiceList") && !(champR.choix || []).length) { champR.choix = ["Option 1", "Option 2"]; }
+          else if (pt[0] !== "Choice" && pt[0] !== "ChoiceList") { delete champR.choix; }
+        }
+      }
     } else if (prop === "choix") {
       var liste = valeur.split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
       if (o.colonne && !o.aCreer) { E.choixModifies[o.colonne] = liste; }
@@ -2141,12 +2324,31 @@
       if (Object.keys(pts).length) { o.points = pts; } else { delete o.points; }
     } else if (prop === "colonnesTexte") {
       o.colonnesChoix = valeur.split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
-    } else if (["min", "max", "longueurMax", "choixMin", "choixMax"].indexOf(prop) >= 0) {
+    } else if (prop === "lieeQuestion") {
+      if (!valeur) { delete o.liee; } else { o.liee = { question: valeur, valeurs: (o.liee && o.liee.question === valeur ? o.liee.valeurs : {}) || {} }; }
+      majChoixLies(o);
+    } else if (prop.indexOf("lieeVal:") === 0) {
+      var parentCourant = o.liee && M.trouverElement(E.config, o.liee.question);
+      var vp = parentCourant && choixElement(parentCourant)[Number(prop.slice(8))];
+      if (vp !== undefined) {
+        o.liee.valeurs = o.liee.valeurs || {};
+        o.liee.valeurs[vp] = valeur.split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
+        majChoixLies(o);
+      }
+    } else if (o.genre === "repetable" && (prop === "min" || prop === "max")) {
+      var nb = Math.round(Number(valeur));
+      if (!isNaN(nb)) { o[prop] = Math.max(prop === "min" ? 1 : 1, Math.min(nb, M.MAX_REPETITIONS)); }
+    } else if (["min", "max", "longueurMax", "longueurMin", "decimalesMax", "choixMin", "choixMax"].indexOf(prop) >= 0) {
       if (valeur === "") { delete o[prop]; } else { o[prop] = Number(valeur); }
     } else {
       o[prop] = valeur;
     }
     marquerModifie(true);
+    if (finale && (prop === "formatRegex" || prop === "formatExemple")) {
+      // Le test de l'expression régulière se met à jour à la sortie du champ (sans perdre un clic en cours).
+      var rafraichirTest = function () { if (E.sourisBas) { setTimeout(rafraichirTest, 100); return; } rafraichirProprietes(); };
+      setTimeout(rafraichirTest, 100);
+    }
     if (t.tagName === "SELECT" || t.type === "checkbox") {
       rafraichirStructure();
       if (finale) { rafraichirProprietes(); }

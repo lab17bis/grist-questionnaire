@@ -271,6 +271,100 @@
     return q;
   }
 
+  /* ---------- Bloc répétable (mêmes champs répétés, une colonne par champ et par répétition) ---------- */
+
+  function construireRepetable(el, champs, options) {
+    var id = "q-" + el.id;
+    var mention = options.mentionObligatoire || "asterisque";
+    var modeles = el.champs || [];
+    var mini = Math.max(1, M.minRepetable(el)), maxi = M.maxRepetable(el);
+    var etiquette = el.libelleItem || el.libelle || "Élément";
+    var repetitions = [];   // { noeud, sous: [q] }
+
+    var zone = h("div", { class: "qd-repetable__liste" });
+    var btnAjout = h("button", { type: "button", class: "fr-btn fr-btn--secondary fr-icon-add-line fr-btn--icon-left qd-repetable__ajout",
+      text: el.libelleAjout || ("Ajouter : " + etiquette.toLowerCase()) });
+    var btnRetrait = h("button", { type: "button", class: "fr-btn fr-btn--tertiary fr-btn--sm fr-icon-delete-line fr-btn--icon-left qd-repetable__retrait",
+      text: "Retirer la dernière" });
+    var message = h("p", { class: "fr-hint-text qd-repetable__compteur", "aria-live": "polite" });
+
+    function construireRepetition(k) {
+      var sous = [];
+      var noeuds = modeles.map(function (c) {
+        var col = M.colonneRepetition(el, c, k);
+        var sel = {};
+        Object.keys(c).forEach(function (cle) { sel[cle] = c[cle]; });
+        sel.genre = "question"; sel.id = el.id + "-" + k + "-" + c.id; sel.colonne = col || ("rep" + k + "_" + c.id);
+        var champ = (champs || {})[col] || { type: c.type, choix: c.choix };
+        var sq = construireQuestion(sel, champ, { mentionObligatoire: mention });
+        sq.typeGrist = champ.type || c.type;
+        // Les champs d'un bloc ne portent pas de condition propre : ils ne se masquent pas seuls.
+        sq.noeud.classList.remove("qd-element"); sq.noeud.removeAttribute("data-element");
+        sous.push(sq);
+        return sq.noeud;
+      });
+      var fs = h("fieldset", { class: "fr-fieldset qd-repetable__item", "data-repetition": String(k) }, [
+        h("legend", { class: "fr-fieldset__legend fr-h6", text: etiquette + " " + k })
+      ].concat(noeuds.map(function (n) { return h("div", { class: "fr-fieldset__element" }, [n]); })));
+      return { noeud: fs, sous: sous };
+    }
+
+    function maj() {
+      btnAjout.hidden = repetitions.length >= maxi;
+      btnRetrait.hidden = repetitions.length <= mini;
+      message.textContent = repetitions.length + " sur " + maxi + " au plus" + (mini > 1 ? " (au moins " + mini + ")" : "");
+    }
+    function ajouter() {
+      if (repetitions.length >= maxi) { return null; }
+      var r = construireRepetition(repetitions.length + 1);
+      repetitions.push(r); zone.appendChild(r.noeud); maj();
+      return r;
+    }
+    function retirer() {
+      if (repetitions.length <= mini) { return; }
+      var r = repetitions.pop();
+      if (r.noeud.parentNode) { r.noeud.parentNode.removeChild(r.noeud); }
+      maj();
+      var evt = document.createEvent("Event"); evt.initEvent("change", true, false); zone.dispatchEvent(evt);
+    }
+    btnAjout.addEventListener("click", function () {
+      var r = ajouter();
+      if (r && r.sous.length && r.sous[0].focus) { r.sous[0].focus(); }
+      var evt = document.createEvent("Event"); evt.initEvent("change", true, false); zone.dispatchEvent(evt);
+    });
+    btnRetrait.addEventListener("click", retirer);
+    for (var i = 0; i < mini; i++) { ajouter(); }
+
+    var entete = [h("h3", { class: "fr-h5 qd-repetable__titre", text: el.libelle || "Bloc répétable" })];
+    if (el.aide) { entete.push(h("p", { class: "fr-hint-text", text: el.aide })); }
+    var noeud = h("div", { class: "qd-element qd-repetable", id: id, "data-element": el.id }, entete.concat([
+      zone, message, h("div", { class: "qd-repetable__actions" }, [btnAjout, btnRetrait])
+    ]));
+    maj();
+
+    function toutesSous() { return repetitions.reduce(function (a, r) { return a.concat(r.sous); }, []); }
+    var q = {
+      element: el, famille: "repetable", id: id, conteneur: noeud, noeud: noeud,
+      sousQuestions: toutesSous,
+      lire: function () { return null; },
+      lirePourCondition: function () { return null; },
+      focus: function () {
+        var fautif = toutesSous().filter(function (sq) { return sq.noeud.querySelector(".fr-message--error"); })[0] || toutesSous()[0];
+        if (fautif && fautif.focus) { fautif.focus(); }
+      },
+      afficherErreur: function () {},   // chaque champ affiche sa propre erreur (voir valider)
+      effacerErreur: function () { toutesSous().forEach(function (sq) { sq.effacerErreur(); }); },
+      // Corrige l'affichage au fil de la saisie : seuls les champs désormais valides perdent leur erreur.
+      rafraichirErreurs: function () {
+        toutesSous().forEach(function (sq) {
+          if (sq.noeud.querySelector(".fr-message--error") && !valider(sq)) { sq.effacerErreur(); }
+        });
+      },
+      nombre: function () { return repetitions.length; }
+    };
+    return q;
+  }
+
   /* ---------- Média (image, audio, vidéo, PDF) ---------- */
 
   // L'adresse doit commencer par https:// ; sinon rien n'est affiché (sauf un avertissement dans l'aperçu).
@@ -365,7 +459,7 @@
       if (!obligatoire && mention === "facultatif") {
         enfants.push(" (facultatif)");
       }
-      var aide = [el.aide, bornes && texteBornes(bornes)].filter(Boolean).join(" ");
+      var aide = [el.aide, affichage === "format" && el.formatIndication, bornes && texteBornes(bornes)].filter(Boolean).join(" ");
       if (aide) { enfants.push(h("span", { class: "fr-hint-text", text: aide })); }
       return h(tag, attrs, enfants);
     }
@@ -512,6 +606,11 @@
       if (el.indication) { controle.setAttribute("placeholder", el.indication); }
       if (el.defaut !== undefined && el.defaut !== null && el.defaut !== "") { controle.value = String(el.defaut); }
       if (fam === "texte" && el.longueurMax) { controle.setAttribute("maxlength", String(el.longueurMax)); }
+      if (fam === "date" && el.contrainteDate) {
+        var bd = M.bornesDate(el, affichage === "datetime");
+        if (bd.min) { controle.setAttribute("min", bd.min); }
+        if (bd.max) { controle.setAttribute("max", bd.max); }
+      }
       if (obligatoire) { controle.setAttribute("aria-required", "true"); }
       noeud = groupeSimple("fr-input-group", controle);
       q.lire = function () {
@@ -528,7 +627,7 @@
       }
     }
 
-    else if ((fam === "choix" || fam === "ref") && affichage === "liste") {
+    else if ((fam === "choix" || fam === "ref") && (affichage === "liste" || (fam === "choix" && el.liee))) {
       var select = h("select", { class: "fr-select", id: id, name: id },
         [h("option", { value: "", selected: true, text: "Sélectionner une option" })]
           .concat(fam === "choix" ?
@@ -541,6 +640,24 @@
         Array.prototype.forEach.call(select.options, function (o) { if (o.value && (o.value === String(el.defaut) || o.text === String(el.defaut))) { select.value = o.value; } });
       }
       noeud = groupeSimple("fr-select-group", select);
+      // Liste dépendante : les choix suivent la valeur d'une autre question.
+      if (fam === "choix" && el.liee && el.liee.question) {
+        q.majLiee = function (valeurs) {
+          var parent = valeurs[el.liee.question];
+          var parentTexte = Array.isArray(parent) ? parent[0] : parent;
+          var liste = M.choixLies(el, parentTexte);
+          var cle = parentTexte === null || parentTexte === undefined ? "" : String(parentTexte);
+          if (select.getAttribute("data-parent") === cle && select.options.length === liste.length + 1) { return; }
+          var avant = select.value;
+          select.setAttribute("data-parent", cle);
+          select.innerHTML = "";
+          select.appendChild(h("option", { value: "", text: cle ? "Sélectionner une option" : "Choisissez d'abord la réponse précédente" }));
+          liste.forEach(function (c) { select.appendChild(h("option", { value: c, text: c })); });
+          select.value = liste.indexOf(avant) >= 0 ? avant : "";
+          select.disabled = !liste.length;
+        };
+        q.majLiee({});
+      }
       if (avecAutre) { brancherAutre(zoneAutre(function () { return select.value === LIB_AUTRE; }), noeud, select); }
       q.lire = function () {
         if (!select.value) { return null; }
@@ -719,6 +836,19 @@
     return q;
   }
 
+  // Réponse d'une question simple, rangée sous le nom de sa colonne Grist.
+  function reponseVersGrist(q, champsGrist, fichiers) {
+    var v = q.lire();
+    if (M.estVide(v)) { return; }
+    if (q.famille === "booleen" && v === false && q.element.affichage !== "ouinon") { return; }
+    if (q.famille === "fichier") { fichiers[q.element.colonne] = v; return; }
+    champsGrist[q.element.colonne] = versGrist(q, v, q.typeGrist);
+    if (q.autreChoisi && q.autreChoisi() && q.element.colonneAutre) {
+      var precision = q.lireAutre();
+      if (precision) { champsGrist[q.element.colonneAutre] = precision; }
+    }
+  }
+
   /* ---------- Validation ---------- */
 
   var RE_COURRIEL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -729,6 +859,15 @@
     var fam = q.famille;
     if (fam === "matrice") {
       return el.obligatoire && !passerObligatoires && !q.complet() ? "Répondez à chaque ligne du tableau." : null;
+    }
+    if (fam === "repetable") {
+      // Chaque champ du bloc affiche sa propre erreur ; le résumé de la page renvoie vers le premier.
+      var fautes = 0;
+      q.sousQuestions().forEach(function (sq) {
+        var m = valider(sq, passerObligatoires);
+        if (m) { fautes++; sq.afficherErreur(m); } else { sq.effacerErreur(); }
+      });
+      return fautes ? (fautes > 1 ? fautes + " champs à corriger dans ce bloc." : "Un champ à corriger dans ce bloc.") : null;
     }
     if (el.obligatoire && !passerObligatoires) {
       if (fam === "booleen" && el.affichage !== "ouinon") {
@@ -748,6 +887,10 @@
       var bn = bornesChoix(el);
       if (bn && ((bn.min && v.length < bn.min) || (bn.max && v.length > bn.max))) { return texteBornes(bn); }
     }
+    var erreurPropre = fam === "texte" ? M.erreurFormatTexte(el, v) :
+      fam === "date" ? M.erreurDate(el, v, q.affichage === "datetime") :
+      fam === "nombre" ? M.erreurNombre(el, v) : null;
+    if (erreurPropre) { return erreurPropre; }
     if (fam === "texte" && el.affichage === "lien" && !/^https?:\/\/\S+\.\S+$/i.test(v)) {
       return "Saisissez une adresse web complète, par exemple : https://exemple.fr";
     }
@@ -816,6 +959,10 @@
       q.typeGrist = champ.type || el.type;
       return { noeud: q.noeud, question: q };
     }
+    if (el.genre === "repetable") {
+      var qr = construireRepetable(el, champs, { mentionObligatoire: options.mentionObligatoire });
+      return { noeud: qr.noeud, question: qr };
+    }
     if (el.genre === "matrice") {
       var qm = construireMatrice(el, { mentionObligatoire: options.mentionObligatoire });
       return { noeud: qm.noeud, question: qm };
@@ -876,7 +1023,7 @@
     var titre = h("h1", { class: "qd-titre", text: config.titre || "Questionnaire" });
     var intro = config.introduction ? h("div", { class: "fr-text--lead qd-intro", html: formater(config.introduction) }) : null;
     var phraseObligatoire = null;
-    var auMoinsUnObligatoire = M.elementsOrdonnes(config).some(function (o) { return (o.element.genre === "question" || o.element.genre === "matrice") && o.element.obligatoire; });
+    var auMoinsUnObligatoire = M.elementsOrdonnes(config).some(function (o) { var g = o.element.genre; return ((g === "question" || g === "matrice") && o.element.obligatoire) || (g === "repetable" && (o.element.champs || []).some(function (c) { return c.obligatoire; })); });
     if (mention === "asterisque" && auMoinsUnObligatoire) {
       phraseObligatoire = h("p", { class: "fr-text--sm qd-mention", text: "Les champs marqués d'un astérisque (*) sont obligatoires." });
     } else if (mention === "facultatif") {
@@ -946,6 +1093,8 @@
     }
 
     function appliquerVisibilite() {
+      var saisies = valeursSaisies();
+      Object.keys(questions).forEach(function (id) { if (questions[id].majLiee) { questions[id].majLiee(saisies); } });
       visibilite = M.calculerVisibilite(config, valeursSaisies());
       Array.prototype.forEach.call(formulaire.querySelectorAll(".qd-element"), function (n) {
         var vis = visibilite.elements[n.getAttribute("data-element")] !== false;
@@ -1022,7 +1171,7 @@
     function questionsDeLEtape(idEtape) {
       var etape = etapes.find(function (e) { return e.id === idEtape; });
       return (etape && etape.elements || []).filter(function (el) {
-        return (el.genre === "question" || el.genre === "matrice") && visibilite.elements[el.id];
+        return (el.genre === "question" || el.genre === "matrice" || el.genre === "repetable") && visibilite.elements[el.id];
       }).map(function (el) { return questions[el.id]; });
     }
 
@@ -1068,15 +1217,11 @@
           Object.keys(rep).forEach(function (c) { champsGrist[c] = rep[c]; });
           return;
         }
-        var v = q.lire();
-        if (M.estVide(v)) { return; }
-        if (q.famille === "booleen" && v === false && q.element.affichage !== "ouinon") { return; }
-        if (q.famille === "fichier") { fichiers[q.element.colonne] = v; return; }
-        champsGrist[q.element.colonne] = versGrist(q, v, q.typeGrist);
-        if (q.autreChoisi && q.autreChoisi() && q.element.colonneAutre) {
-          var precision = q.lireAutre();
-          if (precision) { champsGrist[q.element.colonneAutre] = precision; }
+        if (q.famille === "repetable") {
+          q.sousQuestions().forEach(function (sq) { reponseVersGrist(sq, champsGrist, fichiers); });
+          return;
         }
+        reponseVersGrist(q, champsGrist, fichiers);
       });
       var sc = scoreCourant();
       if (sc && config.score.colonne) { champsGrist[config.score.colonne] = sc.score; }
@@ -1193,7 +1338,8 @@
       var n = ev.target.closest && ev.target.closest(".qd-element");
       if (n) {
         var q = questions[n.getAttribute("data-element")];
-        if (q && n.querySelector(".fr-message--error") && !valider(q)) { q.effacerErreur(); }
+        if (q && q.rafraichirErreurs) { q.rafraichirErreurs(); }
+        else if (q && n.querySelector(".fr-message--error") && !valider(q)) { q.effacerErreur(); }
       }
       appliquerVisibilite();
     }

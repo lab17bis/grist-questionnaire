@@ -767,3 +767,7 @@ body {
 #vue .ed-colonnes__ligne .fr-checkbox-group { margin-bottom: 0; }
 #vue .ed-colonnes__alerte { grid-column: 1; color: var(--text-default-warning, #b34000); }
 #vue .ed-colonnes__confirmation { margin-top: .5rem; }
+
+/* Réglages d'un bloc répétable : une fiche par champ du bloc. */
+.ed-rep-champ { border: 1px solid var(--border-default-grey, #ddd); padding: .75rem 1rem; margin-bottom: .75rem; display: grid; gap: .5rem; }
+.ed-rep-champ .fr-input-group, .ed-rep-champ .fr-select-group { margin: 0; }

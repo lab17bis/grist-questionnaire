@@ -49,6 +49,7 @@
       ["courriel", "Adresse électronique"],
       ["telephone", "Numéro de téléphone"],
       ["lien", "Adresse web (lien)"],
+      ["format", "Texte formaté (code, référence, expression régulière)"],
       ["heure", "Heure"]
     ],
     nombre: [
@@ -201,8 +202,32 @@
     return (matrice.lignes || []).map(function (l, i) { return celluleMatrice(matrice, l, i); });
   }
 
+  // Bloc répétable : mêmes champs répétés de 1 à 10 fois, une colonne Grist par champ et par répétition.
+  var MAX_REPETITIONS = 10;
+  function minRepetable(g) { var n = Number(g && g.min); return isNaN(n) || n < 0 ? 1 : Math.min(Math.round(n), MAX_REPETITIONS); }
+  function maxRepetable(g) {
+    var n = Number(g && g.max);
+    if (isNaN(n) || !n) { n = 3; }
+    return Math.max(minRepetable(g), 1, Math.min(Math.round(n), MAX_REPETITIONS));
+  }
+
+  // Colonne Grist d'un champ du bloc pour la répétition k (1, 2, …) ; son nom voulu avant création.
+  function colonneRepetition(g, champ, k) {
+    var l = g && g.colonnes && g.colonnes[champ.id];
+    return l && l[k - 1] ? l[k - 1] : null;
+  }
+  function nomColonneRepetition(g, champ, k) {
+    return (g.prefixe || g.libelle || "Bloc") + " " + k + " - " + (champ.libelle || "Champ");
+  }
+
   function trouverElement(config, id) {
     var liste = elementsOrdonnes(config);
+    // Un champ d'un bloc répétable se retrouve par son identifiant.
+    for (var g = 0; g < liste.length; g++) {
+      if (liste[g].element.genre !== "repetable") { continue; }
+      var champs = liste[g].element.champs || [];
+      for (var c = 0; c < champs.length; c++) { if (champs[c].id === id) { return champs[c]; } }
+    }
     var pos = typeof id === "string" ? id.indexOf("#") : -1;
     var cherche = pos > 0 ? id.slice(0, pos) : id;
     for (var i = 0; i < liste.length; i++) {
@@ -215,6 +240,111 @@
       return null;
     }
     return null;
+  }
+
+
+  /* ---------- Contraintes de saisie (texte formaté, nombre, date) ---------- */
+
+  var CLASSE_LETTRES = "A-Za-zÀ-ÖØ-öø-ÿ";
+  var CLASSE_CHIFFRES = "0-9";
+
+  // Expression qui décrit le format attendu d'un texte formaté (mode simple ou expression régulière), ou null.
+  function expressionFormat(el) {
+    if (!el || el.affichage !== "format") { return null; }
+    if (el.formatMode === "regex") {
+      if (!el.formatRegex) { return null; }
+      try { return new RegExp("^(?:" + el.formatRegex + ")$"); } catch (e) { return null; }
+    }
+    var ch = el.formatChiffres !== false, le = el.formatLettres !== false, sp = !!el.formatSpeciaux;
+    var cls = (ch ? CLASSE_CHIFFRES : "") + (le ? CLASSE_LETTRES : "");
+    var motif = sp ? (cls ? "[" + cls + "]|[^" + CLASSE_CHIFFRES + CLASSE_LETTRES + "]" : "[^" + CLASSE_CHIFFRES + CLASSE_LETTRES + "]") : (cls ? "[" + cls + "]" : null);
+    if (!motif) { return null; }
+    return new RegExp("^(?:" + motif + ")*$");
+  }
+
+  function messageFormat(el) {
+    if (el.formatMessage) { return el.formatMessage; }
+    if (el.formatMode === "regex") { return "Le format saisi n'est pas valide."; }
+    var types = [];
+    if (el.formatChiffres !== false) { types.push("des chiffres"); }
+    if (el.formatLettres !== false) { types.push("des lettres"); }
+    if (el.formatSpeciaux) { types.push("des caractères spéciaux"); }
+    return "Saisissez uniquement " + (types.length ? types.join(", ").replace(/, ([^,]*)$/, " et $1") : "des caractères autorisés") + ".";
+  }
+
+  // Message d'erreur d'un texte qui ne respecte pas le format, la longueur minimale ou maximale ; null si tout va bien.
+  function erreurFormatTexte(el, valeur) {
+    if (!el || el.affichage !== "format" || valeur === null || valeur === undefined || valeur === "") { return null; }
+    var v = String(valeur);
+    var min = Number(el.longueurMin), max = Number(el.longueurMax);
+    if (min && v.length < min) { return "Saisissez au moins " + min + " caractère" + (min > 1 ? "s" : "") + "."; }
+    if (max && v.length > max) { return "Saisissez au plus " + max + " caractère" + (max > 1 ? "s" : "") + "."; }
+    var re = expressionFormat(el);
+    if (re && !re.test(v)) { return messageFormat(el); }
+    return null;
+  }
+
+  function nbDecimales(n) {
+    var t = String(n);
+    if (/e-/i.test(t)) { return 20; }
+    var i = t.indexOf(".");
+    return i < 0 ? 0 : t.length - i - 1;
+  }
+
+  function erreurNombre(el, n) {
+    if (typeof n !== "number") { return null; }
+    if (el.positif && n < 0) { return "Saisissez un nombre positif ou nul."; }
+    var dm = el.decimalesMax;
+    if (dm !== undefined && dm !== null && dm !== "" && !isNaN(Number(dm)) && nbDecimales(n) > Number(dm)) {
+      return Number(dm) === 0 ? "Saisissez un nombre entier." : "Saisissez au plus " + dm + " chiffre" + (Number(dm) > 1 ? "s" : "") + " après la virgule.";
+    }
+    return null;
+  }
+
+  function deuxChiffres(n) { return (n < 10 ? "0" : "") + n; }
+  function jourIso(d) { return d.getFullYear() + "-" + deuxChiffres(d.getMonth() + 1) + "-" + deuxChiffres(d.getDate()); }
+  function heureIso(d) { return jourIso(d) + "T" + deuxChiffres(d.getHours()) + ":" + deuxChiffres(d.getMinutes()); }
+
+  // Bornes d'une date (ou d'une date et heure) selon la contrainte choisie : { min, max } en AAAA-MM-JJ ou AAAA-MM-JJThh:mm.
+  function bornesDate(el, avecHeure, maintenant) {
+    var c = el && el.contrainteDate;
+    var n = maintenant || new Date();
+    var fmt = avecHeure ? heureIso : jourIso;
+    var res = { min: null, max: null };
+    if (c === "naissance") { res.min = avecHeure ? "1900-01-01T00:00" : "1900-01-01"; res.max = fmt(n); }
+    else if (c === "passe") { res.max = fmt(n); }
+    else if (c === "futur") { res.min = fmt(n); }
+    else if (c === "bornes") {
+      if (el.dateMin) { res.min = avecHeure && String(el.dateMin).length === 10 ? el.dateMin + "T00:00" : el.dateMin; }
+      if (el.dateMax) { res.max = avecHeure && String(el.dateMax).length === 10 ? el.dateMax + "T23:59" : el.dateMax; }
+    }
+    return res;
+  }
+
+  function dateFr(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
+    return m ? m[3] + "/" + m[2] + "/" + m[1] : String(iso || "");
+  }
+
+  function erreurDate(el, valeur, avecHeure, maintenant) {
+    if (valeur === null || valeur === undefined || valeur === "") { return null; }
+    var b = bornesDate(el, avecHeure, maintenant), v = String(valeur);
+    var c = el.contrainteDate;
+    if (!c) { return null; }
+    var hors = (b.min && v < b.min) || (b.max && v > b.max);
+    if (!hors) { return null; }
+    if (c === "naissance") { return "Saisissez une date de naissance valide : après le 1er janvier 1900 et pas dans le futur."; }
+    if (c === "passe") { return "Saisissez une date dans le passé."; }
+    if (c === "futur") { return "Saisissez une date dans le futur."; }
+    if (b.min && b.max) { return "Saisissez une date comprise entre le " + dateFr(b.min) + " et le " + dateFr(b.max) + "."; }
+    return b.min ? "Saisissez une date à partir du " + dateFr(b.min) + "." : "Saisissez une date jusqu'au " + dateFr(b.max) + ".";
+  }
+
+  // Liste dépendante : choix proposés selon la valeur d'une autre question (el.liee = { question, valeurs: { parent: [choix] } }).
+  function choixLies(el, valeurParent) {
+    if (!el || !el.liee || valeurParent === null || valeurParent === undefined || valeurParent === "") { return []; }
+    var m = el.liee.valeurs || {};
+    return Array.isArray(m[valeurParent]) ? m[valeurParent].slice() : [];
   }
 
   /* ---------- Évaluation ---------- */
@@ -354,9 +484,15 @@
       (etape.elements || []).forEach(function (el) {
         var nom = el.genre === "question" ? "Question « " + (el.libelle || el.colonne) + " »" :
           el.genre === "matrice" ? "Tableau « " + (el.libelle || "sans titre") + " »" :
+          el.genre === "repetable" ? "Bloc répétable « " + (el.libelle || "sans titre") + " »" :
           el.genre === "media" ? "Média" : "Bloc de texte";
         if (el.genre === "matrice" && (!(el.lignes || []).length || !(el.colonnesChoix || []).length)) {
           problemes.push(nom + " : ajoutez au moins une ligne et une colonne.");
+        }
+        if (el.genre === "repetable") {
+          if (!(el.champs || []).length) { problemes.push(nom + " : ajoutez au moins un champ au bloc répétable."); }
+          if (el.max && Number(el.max) > MAX_REPETITIONS) { problemes.push(nom + " : au plus " + MAX_REPETITIONS + " répétitions."); }
+          if (el.min && el.max && Number(el.min) > Number(el.max)) { problemes.push(nom + " : le minimum de répétitions dépasse le maximum."); }
         }
         if (el.genre === "media") {
           if (!adresseSure(el.adresse)) { problemes.push(nom + " : l'adresse doit commencer par https://."); }
@@ -368,6 +504,16 @@
         }
         if (el.genre === "question" && el.choixMin && el.choixMax && Number(el.choixMin) > Number(el.choixMax)) {
           problemes.push(nom + " : le minimum de choix dépasse le maximum.");
+        }
+        if (el.genre === "question" && el.affichage === "format" && el.formatMode === "regex") {
+          if (!el.formatRegex) { problemes.push(nom + " : saisissez l'expression régulière du format."); }
+          else if (!expressionFormat(el)) { problemes.push(nom + " : l'expression régulière est invalide."); }
+        }
+        if (el.genre === "question" && el.contrainteDate === "bornes" && el.dateMin && el.dateMax && el.dateMin > el.dateMax) {
+          problemes.push(nom + " : la date de début dépasse la date de fin.");
+        }
+        if (el.genre === "question" && el.liee && !vues[el.liee.question]) {
+          problemes.push(nom + " : la liste dépend d'une question absente ou placée après. Déplacez la question.");
         }
         verifierRegles(el.condition, nom, vues);
         if (el.genre === "question") { vues[el.id] = true; }
@@ -455,6 +601,18 @@
     elementsOrdonnes: elementsOrdonnes,
     trouverElement: trouverElement,
     cleLigne: cleLigne,
+    colonneRepetition: colonneRepetition,
+    nomColonneRepetition: nomColonneRepetition,
+    minRepetable: minRepetable,
+    maxRepetable: maxRepetable,
+    MAX_REPETITIONS: MAX_REPETITIONS,
+    expressionFormat: expressionFormat,
+    erreurFormatTexte: erreurFormatTexte,
+    erreurNombre: erreurNombre,
+    bornesDate: bornesDate,
+    erreurDate: erreurDate,
+    dateFr: dateFr,
+    choixLies: choixLies,
     cellulesMatrice: cellulesMatrice,
     evaluerRegle: evaluerRegle,
     evaluerCondition: evaluerCondition,

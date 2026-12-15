@@ -175,3 +175,9 @@
 /* Réponse préremplie par l'adresse, masquée par réglage */
 .qd-prerempli-masque { display: none !important; }
 .qd-prerempli-note { margin-top: .25rem; }
+
+/* Bloc répétable : une fiche par répétition, boutons d'ajout et de retrait dessous. */
+.qd-repetable { margin-bottom: 2rem; }
+.qd-repetable__item { margin: 0 0 1rem; padding: 1rem 1.5rem; border: 1px solid var(--border-default-grey, #ddd); border-left: 4px solid var(--border-action-high-blue-france, #000091); }
+.qd-repetable__compteur { margin: .5rem 0; }
+.qd-repetable__actions { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }

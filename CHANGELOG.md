@@ -2,6 +2,9 @@
 
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
+## 2026-12-15 (bloc répétable, champs contrôlés)
+- Nouveau **bloc répétable** (menu *Insérer un nouveau champ*) : des champs répétés de 1 à 10 fois, avec minimum et maximum, une colonne par champ et par répétition (« Responsable 1 - Nom »…) créée à l'enregistrement ; chaque champ du bloc se règle (intitulé, type, choix, obligatoire). Nouveaux contrôles de saisie : **texte formaté** (mode simple ou expression régulière avec indication, message d'erreur et exemple de test), nombre positif et décimales limitées, dates (naissance, passé, futur, bornes), **civilité**, **deux listes déroulantes liées**. Les styles de texte s'appellent désormais *Titre de section* et *Explication (encadré à liseré bleu)*. Rien ne change pour les questionnaires existants.
+
 ## 2026-12-15 (menu unique, tableaux, aperçu, colonnes libres)
 - Un seul menu **Insérer un nouveau champ** (colonne existante, nouvelle question, bloc de texte, tableau de choix, média) dans la vue Liste et dans le « + » de la vue Construction. **Conditions sur les cases d'un tableau** : chaque ligne devient une cible possible d'une règle (la colonne cochée ouvre ou masque la suite) ; les lignes ont un identifiant stable et suivent leur renommage. **Aperçu** : case *Passer les champs obligatoires* (cochée par défaut). **Colonnes de la table qui ne sont pas des questions** : panneau avec compteur, *Ajouter comme question*, et suppression des colonnes inutiles (cochées une à une, nombre de réponses affiché, confirmation, refus si la version enregistrée les utilise encore) ; la configuration mémorise les colonnes créées par le widget (colonnesCreees).
 
