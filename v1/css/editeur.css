@@ -777,3 +777,11 @@ body {
   display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) auto auto; gap: 1rem; align-items: end; }
 .ed-rep-champ > .fr-input-group:has(textarea) { grid-column: 1 / -1; }
 @media (max-width: 900px) { .ed-rep-champ, .ed-rep .ed-deux { grid-template-columns: 1fr; } }
+
+/* Alertes de logique (condition vers une question placée après, etc.) */
+.ed-alerte { margin: .5rem 1rem; }
+.ed-alerte p { margin: 0; }
+.ed-item > .ed-alerte { flex-basis: 100%; margin: .25rem 0 0; }
+.ed-item:has(> .ed-alerte) { flex-wrap: wrap; }
+.ed-bandeau-problemes { margin-bottom: 1rem; }
+.ed-bandeau-problemes ul { margin: .5rem 0 0; }

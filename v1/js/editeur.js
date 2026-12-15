@@ -403,10 +403,24 @@
       action + "\" title=\"" + esc(titre) + "\" " + (attrs || "") + ">" + esc(titre) + "</button>";
   }
 
+  // Problèmes de logique (condition vers une question placée après, liste liée, etc.) : affichés dès qu'ils apparaissent.
+  function alertesDe(id) { return (E.problemes && E.problemes.parElement && E.problemes.parElement[id]) || []; }
+  function htmlAlertesElement(id) {
+    var l = alertesDe(id);
+    if (!l.length) { return ""; }
+    return "<div class=\"fr-alert fr-alert--error fr-alert--sm ed-alerte\" role=\"alert\"><p>" + l.map(esc).join("</p><p>") + "</p></div>";
+  }
+  function htmlBandeauProblemes() {
+    var p = E.problemes || [];
+    if (!p.length) { return ""; }
+    return "<div class=\"fr-alert fr-alert--warning ed-bandeau-problemes\" role=\"status\"><h3 class=\"fr-alert__title\">" + p.length + " point" + (p.length > 1 ? "s" : "") + " à corriger</h3><ul>" +
+      p.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></div>";
+  }
+
   function htmlStructure() {
     var utilisees = colonnesUtilisees();
     var libres = E.colonnes.filter(function (c) { return !utilisees[c.colId] && !estFormule(c) && !estFichier(c); });
-    var html = "";
+    var html = htmlBandeauProblemes();
     E.config.etapes.forEach(function (etape, i) {
       var choisie = E.selection && E.selection.type === "etape" && E.selection.id === etape.id;
       html += "<div class=\"ed-etape" + (choisie ? " est-choisi" : "") + "\" data-etape=\"" + etape.id + "\">";
@@ -452,7 +466,7 @@
           htmlBoutonIcone("monter-element", "fr-icon-arrow-up-line", "Monter", "data-id=\"" + el.id + "\"") +
           htmlBoutonIcone("descendre-element", "fr-icon-arrow-down-line", "Descendre", "data-id=\"" + el.id + "\"") +
           htmlBoutonIcone("supprimer-element", "fr-icon-delete-line", "Retirer du questionnaire", "data-id=\"" + el.id + "\"") +
-          "</li>";
+          htmlAlertesElement(el.id) + "</li>";
       });
       html += "</ol>";
       html += "<div class=\"ed-ajouts\">" +
@@ -1021,6 +1035,7 @@
     var s = $("#structure");
     if (!s) { return; }
     rafraichirColonnes();
+    E.problemes = M.verifierConfig(E.config);
     if (modeQuestions() === "construction") {
       // Le focus (et la position du curseur) est rendu au champ qu'on était en train de remplir.
       var actif = document.activeElement, memoire = null;
@@ -1113,7 +1128,7 @@
   }
 
   function htmlConstruction() {
-    var html = "";
+    var html = htmlBandeauProblemes();
     if (!E.selection) {
       html += "<p class=\"fr-text--sm ed-aide-construction\">Cliquez un élément pour régler ses options (aide, présentation, valeur par défaut…). Les intitulés et les propositions se modifient directement dans le questionnaire.</p>";
     }
@@ -1131,7 +1146,7 @@
         "</div>";
       html += "<div class=\"ed-reglages ed-reglages--etape\" data-reglages=\"" + etape.id + "\" hidden></div>";
       if (etape.description) { html += "<div class=\"qd-etape-description ed-construction__description\" data-description=\"" + etape.id + "\"></div>"; }
-      html += htmlLogique(etape, "etape");
+      html += htmlLogique(etape, "etape") + htmlAlertesElement(etape.id);
       html += "<ol class=\"ed-liste ed-construction__liste\" data-etape=\"" + etape.id + "\">";
       var els = etape.elements || [];
       if (!els.length) { html += "<li class=\"ed-vide\">Étape vide : insérez un élément ou glissez-en un ici.</li>"; }
@@ -1154,7 +1169,7 @@
           "</div>" +
           "<div class=\"ed-bloc__rendu\" data-rendu=\"" + el.id + "\"></div>" +
           "<div class=\"ed-reglages\" data-reglages=\"" + el.id + "\" hidden></div>" +
-          htmlLogique(el, "element") +
+          htmlLogique(el, "element") + htmlAlertesElement(el.id) +
           "<div class=\"ed-bloc__pied\">" +
           "<span class=\"ed-bloc__numero\" title=\"Position dans l'étape\">" + (k + 1) + "</span>" +
           htmlBoutonIcone("monter-element", "fr-icon-arrow-up-line", "Monter", "data-id=\"" + el.id + "\"") +

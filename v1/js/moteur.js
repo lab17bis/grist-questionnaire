@@ -494,6 +494,9 @@
   // Signale les règles qui pointent vers une question absente ou placée après.
   function verifierConfig(config) {
     var problemes = [];
+    var par = {};
+    var cible = null;
+    function ajouter(texte) { problemes.push(texte); if (cible) { (par[cible] = par[cible] || []).push(texte); } }
     var vues = {};
     var ids = {};
     elementsOrdonnes(config).forEach(function (o) {
@@ -501,15 +504,18 @@
       if (o.element.genre === "matrice") { cellulesMatrice(o.element).forEach(function (c) { ids[c.id] = c; }); }
     });
 
-    function verifierRegles(condition, ou, avant) {
+    function verifierRegles(condition, ou, avant, idEl) {
+      cible = idEl;
       if (!condition || !condition.regles) { return; }
       condition.regles.forEach(function (r) {
         if (!ids[r.element]) {
-          problemes.push(ou + " : une règle vise une question supprimée.");
+          ajouter(ou + " : une règle vise une question supprimée.");
+        } else if (r.element === idEl) {
+          ajouter(ou + " : une condition ne peut pas viser la question elle-même.");
         } else if (!avant[r.element]) {
-          problemes.push(ou + " : une règle vise une question placée après. Déplacez la question ou la règle.");
+          ajouter(ou + " : la condition dépend de « " + (ids[r.element].libelle || ids[r.element].colonne || "une question") + " », placée après. Une condition ne peut viser qu'une question située avant : déplacez l'une des deux.");
         } else if (OPERATEURS_SANS_VALEUR.indexOf(r.operateur) < 0 && estVide(r.valeur)) {
-          problemes.push(ou + " : une règle n'a pas de valeur.");
+          ajouter(ou + " : une règle n'a pas de valeur.");
         }
       });
     }
@@ -517,46 +523,48 @@
     (config.etapes || []).forEach(function (etape, i) {
       var nomEtape = "Étape " + (i + 1) + (etape.titre ? " « " + etape.titre + " »" : "");
       var avantEtape = Object.assign({}, vues);
-      verifierRegles(etape.condition, nomEtape, avantEtape);
+      verifierRegles(etape.condition, nomEtape, avantEtape, etape.id);
       (etape.elements || []).forEach(function (el) {
+        cible = el.id;
         var nom = el.genre === "question" ? "Question « " + (el.libelle || el.colonne) + " »" :
           el.genre === "matrice" ? "Tableau « " + (el.libelle || "sans titre") + " »" :
           el.genre === "repetable" ? "Bloc répétable « " + (el.libelle || "sans titre") + " »" :
           el.genre === "media" ? "Média" : "Bloc de texte";
         if (el.genre === "matrice" && (!(el.lignes || []).length || !(el.colonnesChoix || []).length)) {
-          problemes.push(nom + " : ajoutez au moins une ligne et une colonne.");
+          ajouter(nom + " : ajoutez au moins une ligne et une colonne.");
         }
         if (el.genre === "repetable") {
-          if (!(el.champs || []).length) { problemes.push(nom + " : ajoutez au moins un champ au bloc répétable."); }
-          if (el.max && Number(el.max) > MAX_REPETITIONS) { problemes.push(nom + " : au plus " + MAX_REPETITIONS + " répétitions."); }
-          if (el.min && el.max && Number(el.min) > Number(el.max)) { problemes.push(nom + " : le minimum de répétitions dépasse le maximum."); }
+          if (!(el.champs || []).length) { ajouter(nom + " : ajoutez au moins un champ au bloc répétable."); }
+          if (el.max && Number(el.max) > MAX_REPETITIONS) { ajouter(nom + " : au plus " + MAX_REPETITIONS + " répétitions."); }
+          if (el.min && el.max && Number(el.min) > Number(el.max)) { ajouter(nom + " : le minimum de répétitions dépasse le maximum."); }
         }
         if (el.genre === "media") {
-          if (!adresseSure(el.adresse)) { problemes.push(nom + " : l'adresse doit commencer par https://."); }
-          if (el.type === "image" && !el.description) { problemes.push(nom + " : ajoutez un texte alternatif à l'image."); }
-          if ((el.type === "audio" || el.type === "video") && !el.transcription) { problemes.push(nom + " : ajoutez une transcription."); }
+          if (!adresseSure(el.adresse)) { ajouter(nom + " : l'adresse doit commencer par https://."); }
+          if (el.type === "image" && !el.description) { ajouter(nom + " : ajoutez un texte alternatif à l'image."); }
+          if ((el.type === "audio" || el.type === "video") && !el.transcription) { ajouter(nom + " : ajoutez une transcription."); }
         }
         if (el.genre === "question" && famille(el.type) === "fichier") {
-          problemes.push(nom + " : Grist refuse les fichiers déposés par une personne anonyme, cette question ne peut pas fonctionner. Retirez-la.");
+          ajouter(nom + " : Grist refuse les fichiers déposés par une personne anonyme, cette question ne peut pas fonctionner. Retirez-la.");
         }
         if (el.genre === "question" && el.choixMin && el.choixMax && Number(el.choixMin) > Number(el.choixMax)) {
-          problemes.push(nom + " : le minimum de choix dépasse le maximum.");
+          ajouter(nom + " : le minimum de choix dépasse le maximum.");
         }
         if (el.genre === "question" && el.affichage === "format" && el.formatMode === "regex") {
-          if (!el.formatRegex) { problemes.push(nom + " : saisissez l'expression régulière du format."); }
-          else if (!expressionFormat(el)) { problemes.push(nom + " : l'expression régulière est invalide."); }
+          if (!el.formatRegex) { ajouter(nom + " : saisissez l'expression régulière du format."); }
+          else if (!expressionFormat(el)) { ajouter(nom + " : l'expression régulière est invalide."); }
         }
         if (el.genre === "question" && el.contrainteDate === "bornes" && el.dateMin && el.dateMax && el.dateMin > el.dateMax) {
-          problemes.push(nom + " : la date de début dépasse la date de fin.");
+          ajouter(nom + " : la date de début dépasse la date de fin.");
         }
         if (el.genre === "question" && el.liee && !vues[el.liee.question]) {
-          problemes.push(nom + " : la liste dépend d'une question absente ou placée après. Déplacez la question.");
+          ajouter(nom + " : la liste dépend d'une question absente ou placée après. Déplacez la question.");
         }
-        verifierRegles(el.condition, nom, vues);
+        verifierRegles(el.condition, nom, vues, el.id);
         if (el.genre === "question") { vues[el.id] = true; }
         if (el.genre === "matrice") { cellulesMatrice(el).forEach(function (c) { vues[c.id] = true; }); }
       });
     });
+    problemes.parElement = par;
     return problemes;
   }
 
