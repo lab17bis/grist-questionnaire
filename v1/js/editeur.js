@@ -43,6 +43,8 @@
     ["Text|telephone", "Numéro de téléphone"],
     ["Text|lien", "Adresse web (lien)"],
     ["Text|format", "Texte formaté (code, référence, regex)"],
+    ["Text|adresse", "Adresse postale (recherche, remplit commune, département…)"],
+    ["Text|etablissement", "Établissement scolaire (annuaire, remplit commune, UAI…)"],
     ["Text|heure", "Heure"],
     ["Numeric|nombre", "Nombre"],
     ["Int|nombre", "Nombre entier"],
@@ -198,6 +200,7 @@
       if (el.genre === "question") {
         if (el.colonne) { u[el.colonne] = true; }
         if (el.colonneAutre) { u[el.colonneAutre] = true; }
+        Object.keys(el.remplit || {}).forEach(function (k) { if (el.remplit[k]) { u[el.remplit[k]] = true; } });
       }
       if (el.genre === "matrice") {
         (el.lignes || []).forEach(function (l) { if (l.colonne) { u[l.colonne] = true; } });
@@ -226,6 +229,9 @@
           el.aCreer = { type: el.type || "Text" };
         }
         if (el.colonneAutre && !colonne(el.colonneAutre)) { noms.push(el.colonneAutre); delete el.colonneAutre; }
+        Object.keys(el.remplit || {}).forEach(function (k) {
+          if (el.remplit[k] && !colonne(el.remplit[k])) { noms.push(el.remplit[k]); el.remplit[k] = null; }
+        });
       } else if (el.genre === "matrice") {
         (el.lignes || []).forEach(function (l) {
           if (l.colonne && !colonne(l.colonne)) { noms.push(l.colonne); delete l.colonne; }
@@ -255,6 +261,7 @@
     M.elementsOrdonnes(E.config).forEach(function (o) {
       var el = o.element;
       if (el.genre === "question" && el.colonneAutre) { u[el.colonneAutre] = true; }
+      if (el.genre === "question") { Object.keys(el.remplit || {}).forEach(function (k) { if (el.remplit[k]) { u[el.remplit[k]] = true; } }); }
       if (el.genre === "matrice") { (el.lignes || []).forEach(function (l) { if (l.colonne) { u[l.colonne] = true; } }); }
       if (el.genre === "repetable") {
         Object.keys(el.colonnes || {}).forEach(function (k) { (el.colonnes[k] || []).forEach(function (c) { if (c) { u[c] = true; } }); });
@@ -715,6 +722,15 @@
       }
       if (fam === "texte") {
         avance(champTexte("longueurMax", "Nombre maximal de caractères (facultatif)", obj.longueurMax || "", { type: "number" }), rempli(obj.longueurMax));
+      }
+      if (fam === "texte" && (obj.affichage === "adresse" || obj.affichage === "etablissement")) {
+        html += "<h3 class=\"fr-h6\">Colonnes remplies avec le résultat choisi</h3>" +
+          "<p class=\"fr-text--sm\">La réponse reste libre si rien n'est trouvé. Cochez ce qu'il faut garder : une colonne est créée à l'enregistrement. Décocher conserve la colonne et ses données.</p>";
+        (M.CHAMPS_LOCALISATION[obj.affichage] || []).forEach(function (c) {
+          var coche = obj.remplit && Object.prototype.hasOwnProperty.call(obj.remplit, c[0]);
+          html += "<div class=\"fr-checkbox-group fr-checkbox-group--sm\"><input type=\"checkbox\" id=\"p-remplit-" + c[0] + "\" data-prop=\"remplit:" + c[0] + "\"" + (coche ? " checked" : "") + ">" +
+            "<label class=\"fr-label\" for=\"p-remplit-" + c[0] + "\">" + esc(c[1]) + (coche && obj.remplit[c[0]] ? " <span class=\"fr-hint-text\">(colonne " + esc(obj.remplit[c[0]]) + ")</span>" : "") + "</label></div>";
+        });
       }
       if (fam === "texte" && obj.affichage === "format") {
         var regexMode = obj.formatMode === "regex";
@@ -1753,6 +1769,21 @@
         });
       }
 
+      // 1b-ter. Adresse, établissement : une colonne par information à garder.
+      var liees = [];
+      M.elementsOrdonnes(E.config).forEach(function (o) {
+        var q = o.element;
+        if (q.genre !== "question") { return; }
+        Object.keys(q.remplit || {}).forEach(function (k) { if (!q.remplit[k]) { liees.push({ q: q, k: k }); } });
+      });
+      if (liees.length) {
+        var resL = await grist.docApi.applyUserActions(liees.map(function (l) {
+          return ["AddColumn", E.tableId, sanitizerColId(M.nomColonneLiee(l.q, l.k)),
+            { type: M.typeColonneLiee(l.k), label: M.nomColonneLiee(l.q, l.k), isFormula: false }];
+        }));
+        liees.forEach(function (l, i) { var idCol = resL.retValues[i].colId; l.q.remplit[l.k] = idCol; noterColonneCreee(idCol); });
+      }
+
       // 1c. Les choix des colonnes existantes suivent le tableau (colonnes) et l'option « Autre ».
       M.elementsOrdonnes(E.config).forEach(function (o) {
         var el = o.element;
@@ -2324,6 +2355,11 @@
       if (Object.keys(pts).length) { o.points = pts; } else { delete o.points; }
     } else if (prop === "colonnesTexte") {
       o.colonnesChoix = valeur.split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
+    } else if (prop.indexOf("remplit:") === 0) {
+      var cleR = prop.slice(8);
+      o.remplit = o.remplit || {};
+      if (valeur) { if (!Object.prototype.hasOwnProperty.call(o.remplit, cleR)) { o.remplit[cleR] = null; } }
+      else { delete o.remplit[cleR]; }
     } else if (prop === "lieeQuestion") {
       if (!valeur) { delete o.liee; } else { o.liee = { question: valeur, valeurs: (o.liee && o.liee.question === valeur ? o.liee.valeurs : {}) || {} }; }
       majChoixLies(o);

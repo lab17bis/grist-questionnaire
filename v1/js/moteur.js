@@ -50,7 +50,9 @@
       ["telephone", "Numéro de téléphone"],
       ["lien", "Adresse web (lien)"],
       ["format", "Texte formaté (code, référence, expression régulière)"],
-      ["heure", "Heure"]
+      ["heure", "Heure"],
+      ["adresse", "Adresse postale (recherche dans la Base adresse nationale)"],
+      ["etablissement", "Établissement scolaire (annuaire de l'éducation)"]
     ],
     nombre: [
       ["nombre", "Nombre"],
@@ -210,6 +212,20 @@
     if (isNaN(n) || !n) { n = 3; }
     return Math.max(minRepetable(g), 1, Math.min(Math.round(n), MAX_REPETITIONS));
   }
+
+  // Champs d'une recherche (adresse, établissement) qui peuvent remplir d'autres colonnes une fois un résultat choisi.
+  var CHAMPS_LOCALISATION = {
+    adresse: [["voie", "Voie"], ["codepostal", "Code postal"], ["commune", "Commune"], ["codeinsee", "Code INSEE"],
+      ["departement", "Département"], ["region", "Région"], ["latitude", "Latitude"], ["longitude", "Longitude"]],
+    etablissement: [["uai", "UAI"], ["nom", "Nom"], ["type", "Type"], ["adresse", "Adresse"], ["codepostal", "Code postal"],
+      ["commune", "Commune"], ["departement", "Département"], ["region", "Région"], ["academie", "Académie"],
+      ["statut", "Public ou privé"], ["courriel", "Courriel"], ["telephone", "Téléphone"]]
+  };
+  function nomColonneLiee(el, cle) {
+    var l = (CHAMPS_LOCALISATION[el.affichage] || []).filter(function (c) { return c[0] === cle; })[0];
+    return (el.libelle || "Lieu") + " - " + (l ? l[1] : cle);
+  }
+  function typeColonneLiee(cle) { return cle === "latitude" || cle === "longitude" ? "Numeric" : "Text"; }
 
   // Colonne Grist d'un champ du bloc pour la répétition k (1, 2, …) ; son nom voulu avant création.
   function colonneRepetition(g, champ, k) {
@@ -601,6 +617,9 @@
     elementsOrdonnes: elementsOrdonnes,
     trouverElement: trouverElement,
     cleLigne: cleLigne,
+    CHAMPS_LOCALISATION: CHAMPS_LOCALISATION,
+    nomColonneLiee: nomColonneLiee,
+    typeColonneLiee: typeColonneLiee,
     colonneRepetition: colonneRepetition,
     nomColonneRepetition: nomColonneRepetition,
     minRepetable: minRepetable,

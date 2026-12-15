@@ -2,6 +2,9 @@
 
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
+## 2026-12-15 (adresse et établissement)
+- Nouveaux champs **Adresse postale** (Base adresse nationale) et **Établissement scolaire** (annuaire de l'éducation) : suggestions pendant la saisie, réponse toujours libre, colonnes liées (commune, département, région, UAI…) cochées dans l'éditeur et créées à l'enregistrement. Rien ne change pour les questionnaires existants.
+
 ## 2026-12-15 (bloc répétable, champs contrôlés)
 - Nouveau **bloc répétable** (menu *Insérer un nouveau champ*) : des champs répétés de 1 à 10 fois, avec minimum et maximum, une colonne par champ et par répétition (« Responsable 1 - Nom »…) créée à l'enregistrement ; chaque champ du bloc se règle (intitulé, type, choix, obligatoire). Nouveaux contrôles de saisie : **texte formaté** (mode simple ou expression régulière avec indication, message d'erreur et exemple de test), nombre positif et décimales limitées, dates (naissance, passé, futur, bornes), **civilité**, **deux listes déroulantes liées**. Les styles de texte s'appellent désormais *Titre de section* et *Explication (encadré à liseré bleu)*. Rien ne change pour les questionnaires existants.
 

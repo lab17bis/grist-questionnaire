@@ -271,6 +271,87 @@
     return q;
   }
 
+  /* ---------- Recherche de lieux (adresse, établissement) ---------- */
+
+  var SOURCES_LIEUX = {
+    adresse: function (terme) {
+      return fetch("https://api-adresse.data.gouv.fr/search/?autocomplete=1&limit=6&q=" + encodeURIComponent(terme))
+        .then(function (r) { if (!r.ok) { throw new Error("adresse"); } return r.json(); })
+        .then(function (j) {
+          return (j.features || []).map(function (f) {
+            var p = f.properties || {}, ctx = String(p.context || "").split(",").map(function (x) { return x.trim(); });
+            var xy = (f.geometry && f.geometry.coordinates) || [];
+            return { texte: p.label, valeurs: { voie: p.name, codepostal: p.postcode, commune: p.city, codeinsee: p.citycode,
+              departement: ctx[1], region: ctx[ctx.length - 1], latitude: xy[1], longitude: xy[0] } };
+          });
+        });
+    },
+    etablissement: function (terme) {
+      var u = "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-annuaire-education/records?limit=8&where=" +
+        encodeURIComponent("etat=\"OUVERT\"") + "&q=" + encodeURIComponent(terme);
+      return fetch(u).then(function (r) { if (!r.ok) { throw new Error("annuaire"); } return r.json(); })
+        .then(function (j) {
+          return (j.results || []).map(function (e) {
+            return { texte: e.nom_etablissement + " — " + e.nom_commune, saisie: e.nom_etablissement + " (" + e.nom_commune + ")",
+              valeurs: { uai: e.identifiant_de_l_etablissement, nom: e.nom_etablissement, type: e.type_etablissement, adresse: e.adresse_1,
+                codepostal: e.code_postal, commune: e.nom_commune, departement: e.libelle_departement, region: e.libelle_region,
+                academie: e.libelle_academie, statut: e.statut_public_prive, courriel: e.mail, telephone: e.telephone } };
+          });
+        });
+    }
+  };
+
+  // Champ de saisie avec suggestions : le choix d'un résultat garde ses valeurs pour remplir les colonnes liées.
+  function brancherRecherche(controle, el, id, q) {
+    var source = SOURCES_LIEUX[el.affichage];
+    var liste = h("ul", { class: "qd-lieux", role: "listbox", id: id + "-lieux", hidden: true });
+    var etat = h("p", { class: "fr-sr-only", role: "status", "aria-live": "polite" });
+    controle.setAttribute("role", "combobox"); controle.setAttribute("aria-autocomplete", "list");
+    controle.setAttribute("aria-expanded", "false"); controle.setAttribute("aria-controls", id + "-lieux");
+    controle.setAttribute("autocomplete", "off");
+    var resultats = [], actif = -1, minuterie = null, numero = 0;
+    q.lieu = null;
+    function fermer() { liste.hidden = true; controle.setAttribute("aria-expanded", "false"); actif = -1; }
+    function marquer(i) {
+      actif = i;
+      Array.prototype.forEach.call(liste.children, function (li, k) { li.setAttribute("aria-selected", k === i ? "true" : "false"); });
+    }
+    function choisir(i) {
+      var r = resultats[i]; if (!r) { return; }
+      controle.value = r.saisie || r.texte; q.lieu = r.valeurs; fermer();
+      var evt = document.createEvent("Event"); evt.initEvent("change", true, false); controle.dispatchEvent(evt);
+    }
+    function afficher(rs) {
+      resultats = rs; liste.innerHTML = "";
+      rs.forEach(function (r, i) {
+        var li = h("li", { class: "qd-lieux__option", role: "option", "aria-selected": "false", text: r.texte });
+        li.addEventListener("mousedown", function (e) { e.preventDefault(); choisir(i); });
+        liste.appendChild(li);
+      });
+      liste.hidden = !rs.length; controle.setAttribute("aria-expanded", rs.length ? "true" : "false");
+      etat.textContent = rs.length ? rs.length + " suggestion(s) disponibles" : "";
+    }
+    controle.addEventListener("input", function () {
+      q.lieu = null;
+      var terme = controle.value.trim();
+      clearTimeout(minuterie);
+      if (terme.length < 3) { afficher([]); return; }
+      var mon = ++numero;
+      minuterie = setTimeout(function () {
+        source(terme).then(function (rs) { if (mon === numero) { afficher(rs); } })
+          .catch(function () { if (mon === numero) { afficher([]); etat.textContent = "Recherche indisponible : saisissez à la main."; } });
+      }, 250);
+    });
+    controle.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown" && resultats.length) { e.preventDefault(); liste.hidden = false; marquer(Math.min(actif + 1, resultats.length - 1)); }
+      else if (e.key === "ArrowUp" && resultats.length) { e.preventDefault(); marquer(Math.max(actif - 1, 0)); }
+      else if (e.key === "Enter" && actif >= 0 && !liste.hidden) { e.preventDefault(); choisir(actif); }
+      else if (e.key === "Escape") { fermer(); }
+    });
+    controle.addEventListener("blur", function () { setTimeout(fermer, 150); });
+    return [liste, etat];
+  }
+
   /* ---------- Bloc répétable (mêmes champs répétés, une colonne par champ et par répétition) ---------- */
 
   function construireRepetable(el, champs, options) {
@@ -613,6 +694,12 @@
       }
       if (obligatoire) { controle.setAttribute("aria-required", "true"); }
       noeud = groupeSimple("fr-input-group", controle);
+      if (fam === "texte" && (affichage === "adresse" || affichage === "etablissement")) {
+        var extras = brancherRecherche(controle, el, id, q);
+        controle.parentNode.insertBefore(extras[1], controle.nextSibling);
+        controle.parentNode.insertBefore(extras[0], controle.nextSibling);
+        controle.parentNode.classList.add("qd-lieux-groupe");
+      }
       q.lire = function () {
         var v = controle.value.trim();
         if (v === "") { return null; }
@@ -843,6 +930,12 @@
     if (q.famille === "booleen" && v === false && q.element.affichage !== "ouinon") { return; }
     if (q.famille === "fichier") { fichiers[q.element.colonne] = v; return; }
     champsGrist[q.element.colonne] = versGrist(q, v, q.typeGrist);
+    if (q.lieu && q.element.remplit) {
+      Object.keys(q.element.remplit).forEach(function (cle) {
+        var col = q.element.remplit[cle], val = q.lieu[cle];
+        if (col && val !== undefined && val !== null && val !== "") { champsGrist[col] = val; }
+      });
+    }
     if (q.autreChoisi && q.autreChoisi() && q.element.colonneAutre) {
       var precision = q.lireAutre();
       if (precision) { champsGrist[q.element.colonneAutre] = precision; }

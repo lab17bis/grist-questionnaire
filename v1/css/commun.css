@@ -181,3 +181,10 @@
 .qd-repetable__item { margin: 0 0 1rem; padding: 1rem 1.5rem; border: 1px solid var(--border-default-grey, #ddd); border-left: 4px solid var(--border-action-high-blue-france, #000091); }
 .qd-repetable__compteur { margin: .5rem 0; }
 .qd-repetable__actions { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
+
+/* Recherche de lieux : liste de suggestions sous le champ. */
+.qd-lieux-groupe { position: relative; }
+.qd-lieux { position: absolute; z-index: 10; left: 0; right: 0; margin: 0; padding: 0; list-style: none; background: #fff;
+  border: 1px solid var(--border-default-grey, #ddd); box-shadow: 0 4px 8px rgba(0,0,0,.15); max-height: 16rem; overflow-y: auto; }
+.qd-lieux__option { padding: .5rem 1rem; cursor: pointer; }
+.qd-lieux__option:hover, .qd-lieux__option[aria-selected="true"] { background: var(--background-alt-blue-france, #f5f5fe); }
