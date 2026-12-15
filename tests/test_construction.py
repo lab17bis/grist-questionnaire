@@ -40,7 +40,7 @@ with sync_playwright() as p:
     span = pg.locator('[data-libelle-inline]').first
     ident = span.get_attribute('data-libelle-inline')
     span.click(); pg.keyboard.press('Control+A'); pg.keyboard.type('Votre nom complet'); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
-    verifier('intitulé sur place : les réglages du bloc suivent', pg.locator('#p-libelle').input_value() == 'Votre nom complet', pg.locator('#p-libelle').input_value() if pg.locator('#p-libelle').count() else 'pas de champ')
+    verifier('intitulé sur place : pas de champ redondant dans les réglages', pg.locator('#p-libelle').count() == 0 and pg.locator('#p-_etape').count() == 0)
     verifier('intitulé sur place : le rendu est redessiné avec le nouvel intitulé', 'Votre nom complet' in pg.locator(f'.ed-bloc[data-id="{ident}"]').inner_text())
 
     # Obligatoire
@@ -63,7 +63,7 @@ with sync_playwright() as p:
     verifier('propositions : pas de zone modifiable sur une question texte', pg.locator(f'.ed-bloc[data-id="{id_nom}"] [data-choix-inline]').count() == 0)
     service().locator('[data-choix-inline][data-index="0"]').click(); pg.keyboard.press('Control+A'); pg.keyboard.type('Accueil et orientation'); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
     verifier('propositions : renommée sur place', 'Accueil et orientation' in service().inner_text() and service().locator('[data-choix-inline]').count() == 2)
-    verifier('propositions : les réglages du bloc suivent', 'Accueil et orientation' in (pg.locator('#p-choix').input_value() if pg.locator('#p-choix').count() else ''), pg.locator('#p-choix').count())
+    verifier('propositions : pas de liste redondante dans les réglages', pg.locator('#p-choix').count() == 0)
     service().locator('.ed-choix__ajouter').click(); pg.wait_for_timeout(300)
     verifier('propositions : une nouvelle est ajoutée et prête à être saisie', service().locator('[data-choix-inline]').count() == 3
              and pg.evaluate("document.activeElement && document.activeElement.hasAttribute('data-choix-inline')"))
@@ -82,10 +82,21 @@ with sync_playwright() as p:
     verifier('logique : présente sous les questions suivantes, désactivée', avis().locator('[data-logique]').count() == 1 and avis().locator('.ed-logique__ligne').count() == 0)
     avis().locator('label[for^="lg"]').first.click(); pg.wait_for_timeout(300)
     verifier('logique : activée, première règle « Afficher si »', avis().locator('.ed-logique__ligne').count() == 1 and 'Afficher si' in avis().locator('.ed-logique__ligne').inner_text())
-    verifier('logique : le bloc devient la sélection, ses réglages suivent', 'est-choisi' in (avis().get_attribute('class') or '') and pg.locator('#p-libelle').input_value() == 'Avis')
+    verifier('logique : le bloc devient la sélection, ses réglages suivent', 'est-choisi' in (avis().get_attribute('class') or '') and 'Colonne Grist' in avis().locator('[data-reglages]').inner_text())
     avis().locator('select[data-rprop="element"]').select_option(id_service); pg.wait_for_timeout(300)
-    avis().locator('.ed-valeurs label', has_text='Accueil et orientation').click(); pg.wait_for_timeout(300)
-    verifier('logique : valeur cochée parmi les propositions', avis().locator('.ed-valeurs input:checked').count() == 1)
+    verifier('logique : valeurs en menu déroulant fermé au départ', avis().locator('details.ed-menu').count() == 1 and avis().locator('details.ed-menu[open]').count() == 0)
+    avis().locator('details.ed-menu summary').click(); pg.wait_for_timeout(200)
+    avis().locator('.ed-menu__liste label', has_text='Accueil et orientation').click(); pg.wait_for_timeout(300)
+    verifier('logique : valeur cochée parmi les propositions', avis().locator('.ed-menu__liste input:checked').count() == 1)
+    verifier('logique : le menu reste ouvert après la coche et résume la sélection', avis().locator('details.ed-menu[open]').count() == 1 and 'Accueil et orientation' in avis().locator('.ed-menu__resume').inner_text())
+    pg.mouse.click(2, 2); pg.wait_for_timeout(200)
+    verifier('logique : un clic ailleurs referme le menu', avis().locator('details.ed-menu[open]').count() == 0)
+    # Options avancées : repliées tant qu'aucune n'est réglée
+    avis().locator('.ed-bloc__rendu').click(); pg.wait_for_timeout(200)
+    verifier('réglages : options avancées repliées par défaut', avis().locator('details.ed-avance').count() == 1 and avis().locator('details.ed-avance[open]').count() == 0)
+    avis().locator('details.ed-avance summary').click(); pg.wait_for_timeout(200)
+    avis().locator('#p-longueurMax').fill('80'); pg.wait_for_timeout(300)
+    verifier('réglages : une option avancée se règle une fois le volet ouvert', pg.evaluate("(window.MOCK && 1) || 1") and avis().locator('#p-longueurMax').input_value() == '80')
     avis().locator('[data-action="regle-ajouter"]').click(); pg.wait_for_timeout(300)
     verifier('logique : deuxième règle avec Et / Ou', avis().locator('.ed-logique__ligne').count() == 2 and avis().locator('.ed-logique__ligne').nth(1).locator('select[data-action="condition-mode"]').count() == 1)
     avis().locator('select[data-action="condition-mode"]').select_option('une'); pg.wait_for_timeout(300)

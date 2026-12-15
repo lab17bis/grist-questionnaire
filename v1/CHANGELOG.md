@@ -2,6 +2,9 @@
 
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
+## 2026-12-15 (mode Construction, réglages allégés)
+- Construction : les **valeurs d'une condition** sur une question à choix se choisissent dans un menu déroulant (même apparence que *Condition*) qui résume la sélection, reste ouvert pendant la coche et se referme d'un clic ailleurs. Les **réglages** d'une fiche ne répètent plus ce qui se modifie dans la fiche (intitulé, propositions, étape) ; les options rares (préremplissage, exemple de saisie, longueur, bornes, choix exclusif, ordre aléatoire, réponse par défaut, points) sont rangées dans *Options avancées*, repliées sauf si l'une est déjà réglée. Correction : un clic sur un bouton juste après une saisie dans un réglage n'est plus perdu par le redessin. La vue Liste est inchangée.
+
 ## 2026-12-15 (mode Construction pleine page)
 - Mode Construction **pleine largeur, sans volet de droite**, façon éditeur de Démarche Numérique : une fiche par élément (barre du type et *Obligatoire* en haut, rendu DSFR, réglages ouverts dans la fiche choisie, logique conditionnelle, pied avec numéro, ↑ ↓, *Déplacer après…* et suppression). Libellés en capitales, champs gris. Logique refaite : mêmes trois cellules (question visée, condition, valeur) pour tous les types de question, valeurs d'une question à choix en cases dans un cadre, mise en page qui se replie sur deux lignes quand la fiche est étroite. La vue Liste est inchangée.
 

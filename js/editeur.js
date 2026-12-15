@@ -13,6 +13,7 @@
   var esc = R.echapper;
 
   var E = {
+    ouverts: {},
     tableId: null,
     tableRef: null,
     colonnes: [],          // colonnes de la table (hors colonnes techniques)
@@ -563,7 +564,11 @@
           "\" data-rprop=\"valeur-liste\" value=\"" + esc(c) + "\"" + (choisies.indexOf(c) >= 0 ? " checked" : "") +
           "><label class=\"fr-label\" for=\"" + idc + "\">" + esc(c) + "</label></div>";
       }).join("") : "<p class=\"fr-text--sm fr-mb-0\">Cette question n'a pas encore de propositions.</p>";
-      return champLogique("Valeurs", id, "<div class=\"ed-valeurs\" role=\"group\" aria-labelledby=\"" + id + "-l\">" + contenu + "</div>", id + "-l");
+      var idMenu = id + "-menu";
+      var resumeValeurs = choisies.length ? choisies.join(", ") : "Choisir…";
+      return champLogique("Valeurs", id, "<details class=\"ed-menu\" data-ouvert-id=\"" + idMenu + "\"" + (E.ouverts[idMenu] ? " open" : "") + ">" +
+        "<summary class=\"fr-select ed-menu__resume\" id=\"" + id + "\" aria-labelledby=\"" + id + "-l\">" + esc(resumeValeurs) + "</summary>" +
+        "<div class=\"ed-menu__liste ed-valeurs\" role=\"group\" aria-labelledby=\"" + id + "-l\">" + contenu + "</div></details>", id + "-l");
     }
     var type = fam === "nombre" ? "number" : (fam === "date" ? "date" : "text");
     var valeur = Array.isArray(regle.valeur) ? regle.valeur.join(" ; ") : (regle.valeur === undefined || regle.valeur === null ? "" : regle.valeur);
@@ -678,22 +683,25 @@
       html += "<p class=\"fr-text--sm\">" + (obj.aCreer ?
         "Nouvelle colonne <strong>" + esc(NOMS_FAMILLES[fam]) + "</strong>, créée à l'enregistrement." :
         "Colonne Grist : <code>" + esc(obj.colonne) + "</code> · " + esc(NOMS_FAMILLES[fam]) + " (" + esc(type) + ")") + "</p>";
-      html += champTexte("libelle", "Intitulé de la question", obj.libelle || "");
+      var constr = modeQuestions() === "construction", av = "", avPlein = false;
+      var avance = function (h, plein) { if (constr) { av += h; avPlein = avPlein || !!plein; } else { html += h; } };
+      var rempli = function (v) { return Array.isArray(v) ? v.length > 0 : (v !== undefined && v !== null && v !== "" && v !== false); };
+      if (!constr || !obj.libelle) { html += champTexte("libelle", "Intitulé de la question", obj.libelle || ""); }
       html += champTexte("aide", "Texte d'aide", obj.aide || "", { aide: "Facultatif. S'affiche sous l'intitulé." });
       if (modeQuestions() !== "construction") html += champCase("obligatoire", "Réponse obligatoire", !!obj.obligatoire,
         fam === "booleen" && obj.affichage !== "ouinon" ? "La case devra être cochée." : "S'applique seulement si la question est affichée.");
-      html += champSelect("prerempli", "Si la réponse est préremplie par l'adresse", obj.prerempli || "modifiable", [
+      avance(champSelect("prerempli", "Si la réponse est préremplie par l'adresse", obj.prerempli || "modifiable", [
         ["modifiable", "Modifiable par la personne"], ["fige", "Affichée, non modifiable"], ["masquee", "Masquée (la valeur est quand même envoyée)"]],
-        "Lien de la forme ?pre_" + (obj.colonne || "Colonne") + "=valeur. Si la valeur n'est pas reconnue, la question reste ordinaire.");
+        "Lien de la forme ?pre_" + (obj.colonne || "Colonne") + "=valeur. Si la valeur n'est pas reconnue, la question reste ordinaire."), obj.prerempli && obj.prerempli !== "modifiable");
       var affichages = M.AFFICHAGES[fam] || [];
       if (affichages.length > 1) {
         html += champSelect("affichage", "Présentation", obj.affichage || M.affichageParDefaut(fam, type), affichages);
       }
       if (fam === "texte" && obj.affichage !== "long") {
-        html += champTexte("indication", "Exemple de saisie (facultatif)", obj.indication || "", { aide: "Le DSFR recommande de placer l'exemple dans le texte d'aide." });
+        avance(champTexte("indication", "Exemple de saisie (facultatif)", obj.indication || "", { aide: "Le DSFR recommande de placer l'exemple dans le texte d'aide." }), rempli(obj.indication));
       }
       if (fam === "texte") {
-        html += champTexte("longueurMax", "Nombre maximal de caractères (facultatif)", obj.longueurMax || "", { type: "number" });
+        avance(champTexte("longueurMax", "Nombre maximal de caractères (facultatif)", obj.longueurMax || "", { type: "number" }), rempli(obj.longueurMax));
       }
       if (fam === "nombre" && obj.affichage === "echelle") {
         html += champTexte("min", "Note la plus basse", obj.min === undefined ? "" : obj.min, { type: "number", aide: "Par défaut 1." });
@@ -702,22 +710,22 @@
         html += champTexte("libelleCentre", "Sens de la note du milieu (facultatif)", obj.libelleCentre || "", { aide: "Affiché seulement si le nombre de notes est impair, par exemple : Neutre." });
         html += champTexte("libelleMax", "Sens de la note la plus haute (facultatif)", obj.libelleMax || "", { aide: "Par exemple : Tout à fait satisfait." });
       } else if (fam === "nombre") {
-        html += champTexte("min", "Valeur minimale (facultatif)", obj.min === undefined ? "" : obj.min, { type: "number" });
-        html += champTexte("max", "Valeur maximale (facultatif)", obj.max === undefined ? "" : obj.max, { type: "number" });
+        avance(champTexte("min", "Valeur minimale (facultatif)", obj.min === undefined ? "" : obj.min, { type: "number" }), rempli(obj.min));
+        avance(champTexte("max", "Valeur maximale (facultatif)", obj.max === undefined ? "" : obj.max, { type: "number" }), rempli(obj.max));
       }
       if (fam === "choix" || fam === "choix_multiple") {
-        html += champTexte("choix", "Choix proposés", choixAffiches(obj).join("\n"), {
+        if (!constr) html += champTexte("choix", "Choix proposés", choixAffiches(obj).join("\n"), {
           multiligne: true, lignes: 5,
           aide: "Un choix par ligne. À l'enregistrement, la liste de choix de la colonne Grist est mise à jour."
         });
       }
       var affiche = obj.affichage || M.affichageParDefaut(fam, type);
       if ((fam === "choix_multiple" || fam === "ref_multiple") && affiche !== "classement") {
-        html += champTexte("choixMin", "Nombre minimal de choix (facultatif)", obj.choixMin || "", { type: "number", aide: "Par exemple 1." });
-        html += champTexte("choixMax", "Nombre maximal de choix (facultatif)", obj.choixMax || "", { type: "number", aide: "Par exemple 3 : la personne ne peut pas en cocher davantage." });
+        avance(champTexte("choixMin", "Nombre minimal de choix (facultatif)", obj.choixMin || "", { type: "number", aide: "Par exemple 1." }), rempli(obj.choixMin));
+        avance(champTexte("choixMax", "Nombre maximal de choix (facultatif)", obj.choixMax || "", { type: "number", aide: "Par exemple 3 : la personne ne peut pas en cocher davantage." }), rempli(obj.choixMax));
       }
       if (fam === "choix_multiple" && affiche !== "classement") {
-        html += champTexte("exclusif", "Choix exclusif (facultatif)", obj.exclusif || "", { aide: "Recopiez un des choix, par exemple « Aucun » : le cocher décoche les autres, et inversement." });
+        avance(champTexte("exclusif", "Choix exclusif (facultatif)", obj.exclusif || "", { aide: "Recopiez un des choix, par exemple « Aucun » : le cocher décoche les autres, et inversement." }), rempli(obj.exclusif));
       }
       if ((fam === "choix" || fam === "choix_multiple") && affiche !== "classement") {
         html += champCase("autre", "Ajouter un choix « Autre » avec précision", !!obj.autre,
@@ -725,23 +733,23 @@
         if (obj.autre) { html += champTexte("libelleAutre", "Libellé du choix « Autre »", obj.libelleAutre || "", { aide: "Par défaut : Autre." }); }
       }
       if (fam === "choix" || fam === "choix_multiple" || fam === "ref" || fam === "ref_multiple") {
-        html += champCase("aleatoire", "Présenter les choix dans un ordre aléatoire", !!obj.aleatoire,
-          affiche === "classement" ? "L'ordre de départ change à chaque affichage." : "L'ordre change à chaque affichage, pour éviter de favoriser le premier choix.");
+        avance(champCase("aleatoire", "Présenter les choix dans un ordre aléatoire", !!obj.aleatoire,
+          affiche === "classement" ? "L'ordre de départ change à chaque affichage." : "L'ordre change à chaque affichage, pour éviter de favoriser le premier choix."), !!obj.aleatoire);
       }
       if (fam === "texte" || fam === "nombre" || fam === "date") {
-        html += champTexte("defaut", "Réponse par défaut (facultatif)", obj.defaut === undefined ? "" : obj.defaut, {
+        avance(champTexte("defaut", "Réponse par défaut (facultatif)", obj.defaut === undefined ? "" : obj.defaut, {
           type: fam === "date" ? (affiche === "datetime" ? "datetime-local" : "date") : (affiche === "heure" ? "time" : (fam === "nombre" ? "number" : "text")),
           aide: "Pré-remplit la réponse ; la personne peut la modifier."
-        });
+        }), rempli(obj.defaut));
       } else if (fam === "choix") {
-        html += champSelect("defaut", "Réponse par défaut (facultatif)", obj.defaut || "", [["", "Aucune"]].concat(choixAffiches(obj).map(function (c) { return [c, c]; })));
+        avance(champSelect("defaut", "Réponse par défaut (facultatif)", obj.defaut || "", [["", "Aucune"]].concat(choixAffiches(obj).map(function (c) { return [c, c]; }))), rempli(obj.defaut));
       } else if (fam === "choix_multiple") {
-        html += champTexte("defaut", "Réponses cochées par défaut (facultatif)", Array.isArray(obj.defaut) ? obj.defaut.join("\n") : (obj.defaut || ""), {
+        avance(champTexte("defaut", "Réponses cochées par défaut (facultatif)", Array.isArray(obj.defaut) ? obj.defaut.join("\n") : (obj.defaut || ""), {
           multiligne: true, lignes: 3,
           aide: affiche === "classement" ? "Ordre de départ proposé, un choix par ligne." : "Un choix par ligne."
-        });
+        }), rempli(obj.defaut));
       } else if (fam === "booleen") {
-        html += champCase("defaut", "Coché ou « Oui » par défaut", obj.defaut === true);
+        avance(champCase("defaut", "Coché ou « Oui » par défaut", obj.defaut === true), obj.defaut === true);
       }
       if (fam === "ref" || fam === "ref_multiple") {
         html += "<p class=\"fr-text--sm\">Les choix proviennent de la table liée dans Grist.</p>";
@@ -750,19 +758,25 @@
         if ((fam === "choix" || fam === "choix_multiple") && affiche !== "classement" || fam === "booleen") {
           var cles = fam === "booleen" ? ["Oui", "Non"] : choixAffiches(obj);
           var pts = obj.points || {};
-          html += champTexte("pointsTexte", "Points par réponse (score)", cles.map(function (c) { return c + " : " + (pts[c] === undefined ? "" : pts[c]); }).join("\n"), {
+          avance(champTexte("pointsTexte", "Points par réponse (score)", cles.map(function (c) { return c + " : " + (pts[c] === undefined ? "" : pts[c]); }).join("\n"), {
             multiligne: true, lignes: Math.min(8, Math.max(2, cles.length)),
             aide: "Un choix par ligne, suivi de « : » et du nombre de points (négatif possible). Laissez vide pour 0." + (fam === "booleen" ? " « Oui » vaut pour la case cochée." : "")
-          });
+          }), Object.keys(pts).length > 0);
         } else if (fam === "nombre" && affiche === "echelle") {
-          html += champCase("compterNote", "Compter la note dans le score", !!obj.compterNote, "La note choisie s'ajoute au score ; le maximum est la note la plus haute.");
+          avance(champCase("compterNote", "Compter la note dans le score", !!obj.compterNote, "La note choisie s'ajoute au score ; le maximum est la note la plus haute."), !!obj.compterNote);
         }
+      }
+      if (constr && av) {
+        var idAv = "avance-" + obj.id;
+        html += "<details class=\"ed-avance\" data-ouvert-id=\"" + idAv + "\"" + (avPlein || E.ouverts[idAv] ? " open" : "") + "><summary>Options avancées</summary><div class=\"ed-avance__corps\">" + av + "</div></details>";
       }
     }
     var etapeActuelle = etapeDeLElement(obj.id);
-    html += champSelect("_etape", "Étape", etapeActuelle ? etapeActuelle.id : "", E.config.etapes.map(function (e, i) {
-      return [e.id, "Étape " + (i + 1) + (e.titre ? " · " + e.titre : "")];
-    }));
+    if (modeQuestions() !== "construction") {
+      html += champSelect("_etape", "Étape", etapeActuelle ? etapeActuelle.id : "", E.config.etapes.map(function (e, i) {
+        return [e.id, "Étape " + (i + 1) + (e.titre ? " · " + e.titre : "")];
+      }));
+    }
     html += htmlCondition(obj);
     return html;
   }
@@ -2000,7 +2014,7 @@
       var libelleListe = document.querySelector(".ed-item.est-choisi .ed-item__libelle");
       if (libelleListe) { libelleListe.textContent = libelleElement(o); }
       // Mode Construction : le questionnaire suit la saisie, à la sortie du champ.
-      if (E.modeQuestions === "construction" && finale) { clearTimeout(E.minuteurConstruction); rafraichirStructure(); }
+      if (E.modeQuestions === "construction" && finale) { rafraichirQuandCalme(); }
       else if (E.modeQuestions === "construction") {
         clearTimeout(E.minuteurConstruction);
         E.minuteurConstruction = setTimeout(function () {
@@ -2011,6 +2025,18 @@
       }
     }
   }
+
+  // Le redessin qui suit la fin d'une saisie attend la fin du clic en cours : sinon le bouton cliqué est remplacé entre l'appui et le relâchement, et le clic est perdu.
+  function rafraichirQuandCalme() {
+    clearTimeout(E.minuteurConstruction);
+    E.minuteurConstruction = setTimeout(function () {
+      if (E.sourisBas) { rafraichirQuandCalme(); return; }
+      rafraichirStructure();
+    }, 150);
+  }
+  document.addEventListener("mousedown", function () { E.sourisBas = true; }, true);
+  document.addEventListener("mouseup", function () { E.sourisBas = false; }, true);
+  document.addEventListener("dragend", function () { E.sourisBas = false; }, true);
 
   /* ---------- Glisser-déposer des éléments ---------- */
 
@@ -2100,6 +2126,15 @@
   }
 
   document.addEventListener("click", surClic);
+  // Menus déroulants (valeurs d'une condition, options avancées) : l'état ouvert survit au redessin.
+  document.addEventListener("toggle", function (ev) {
+    var d = ev.target;
+    if (d && d.getAttribute && d.getAttribute("data-ouvert-id")) { E.ouverts[d.getAttribute("data-ouvert-id")] = d.open; }
+  }, true);
+  document.addEventListener("click", function (ev) {
+    var dedans = ev.target.closest && ev.target.closest(".ed-menu");
+    Array.prototype.forEach.call(document.querySelectorAll("details.ed-menu[open]"), function (d) { if (d !== dedans) { d.open = false; } });
+  });
   // Un bloc se glisse par sa barre d'outils ; pendant la saisie d'un intitulé, il ne se glisse pas (sélection du texte).
   document.addEventListener("mousedown", function (ev) {
     var t = ev.target;
