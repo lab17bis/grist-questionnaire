@@ -6,6 +6,7 @@
  *   config,            // configuration (voir moteur.js)
  *   champs,            // { colId: { type, choix: [..], refValues: [[id, libellé], ..] } }
  *   apercu,            // true : rien n'est envoyé
+ *   passerObligatoires, // avec apercu : les champs obligatoires ne bloquent pas le passage à l'étape suivante
  *   envoyer,           // async (champsGrist, fichiersParColonne) => void ; lève une Error en cas d'échec
  *   titrePage          // true : met à jour document.title à chaque étape
  * })
@@ -241,9 +242,18 @@
       });
       return res;
     }
+    // Colonne cochée de chaque ligne, par clé de ligne (pour les conditions).
+    function lireLignes() {
+      var res = {};
+      lignes.forEach(function (l, i) {
+        var c = fs.querySelector("input[name=\"" + id + "-" + i + "\"]:checked");
+        res[M.cleLigne(l, i)] = c ? c.value : null;
+      });
+      return res;
+    }
     var q = {
       element: el, famille: "matrice", id: id, conteneur: fs,
-      lireMatrice: lireMatrice,
+      lireMatrice: lireMatrice, lireLignes: lireLignes,
       lire: function () { var r = lireMatrice(); return Object.keys(r).length ? r : null; },
       lirePourCondition: function () { return null; },
       complet: function () { return Object.keys(lireMatrice()).length === lignes.length; },
@@ -713,14 +723,14 @@
 
   var RE_COURRIEL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-  function valider(q) {
+  function valider(q, passerObligatoires) {
     var el = q.element;
     var v = q.lire();
     var fam = q.famille;
     if (fam === "matrice") {
-      return el.obligatoire && !q.complet() ? "Répondez à chaque ligne du tableau." : null;
+      return el.obligatoire && !passerObligatoires && !q.complet() ? "Répondez à chaque ligne du tableau." : null;
     }
-    if (el.obligatoire) {
+    if (el.obligatoire && !passerObligatoires) {
       if (fam === "booleen" && el.affichage !== "ouinon") {
         if (v !== true) { return "Cochez la case pour continuer."; }
       } else if (M.estVide(v)) {
@@ -917,7 +927,15 @@
 
     function valeursSaisies() {
       var v = {};
-      Object.keys(questions).forEach(function (id) { v[id] = questions[id].lirePourCondition(); });
+      Object.keys(questions).forEach(function (id) {
+        var q = questions[id];
+        v[id] = q.lirePourCondition();
+        // Tableau : une valeur par ligne (la colonne cochée), visée par « tableau#ligne ».
+        if (q.famille === "matrice") {
+          var rep = q.lireLignes();
+          Object.keys(rep).forEach(function (k) { v[id + "#" + k] = rep[k]; });
+        }
+      });
       return v;
     }
 
@@ -1027,7 +1045,7 @@
     function validerEtape(idEtape) {
       var erreurs = [];
       questionsDeLEtape(idEtape).forEach(function (q) {
-        var msg = valider(q);
+        var msg = valider(q, !!(options.apercu && options.passerObligatoires));
         if (msg) { q.afficherErreur(msg); erreurs.push({ q: q, message: msg }); }
         else { q.effacerErreur(); }
       });

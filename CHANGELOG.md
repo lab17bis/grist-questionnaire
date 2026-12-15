@@ -2,6 +2,9 @@
 
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
+## 2026-12-15 (menu unique, tableaux, aperçu, colonnes libres)
+- Un seul menu **Insérer un nouveau champ** (colonne existante, nouvelle question, bloc de texte, tableau de choix, média) dans la vue Liste et dans le « + » de la vue Construction. **Conditions sur les cases d'un tableau** : chaque ligne devient une cible possible d'une règle (la colonne cochée ouvre ou masque la suite) ; les lignes ont un identifiant stable et suivent leur renommage. **Aperçu** : case *Passer les champs obligatoires* (cochée par défaut). **Colonnes de la table qui ne sont pas des questions** : panneau avec compteur, *Ajouter comme question*, et suppression des colonnes inutiles (cochées une à une, nombre de réponses affiché, confirmation, refus si la version enregistrée les utilise encore) ; la configuration mémorise les colonnes créées par le widget (colonnesCreees).
+
 ## 2026-12-15 (alignement des réglages)
 - Construction : les champs des réglages (et des options avancées) sont alignés d'une colonne à l'autre, même quand un libellé passe sur deux lignes (étiquette, champ et aide sur des lignes communes).
 

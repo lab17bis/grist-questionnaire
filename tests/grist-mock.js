@@ -69,6 +69,7 @@
               ret.push(null); break;
             case 'AddColumn': { var cid = a[2], k = 1; while (doc[t].colonnes[cid]) { cid = a[2] + '_' + (++k); } doc[t].colonnes[cid] = Object.assign({ type: 'Any' }, a[3]); ret.push({ colId: cid, colRef: 0 }); break; }
             case 'ModifyColumn': Object.assign(doc[t].colonnes[a[2]], a[3]); ret.push(null); break;
+            case 'RemoveColumn': if (!doc[t].colonnes[a[2]]) throw new Error('colonne absente'); delete doc[t].colonnes[a[2]]; doc[t].lignes.forEach(function (l) { delete l[a[2]]; }); ret.push(null); break;
             case 'SetDisplayFormula': ret.push(null); break;
             case 'AddRecord': ret.push(ajouter(t, a[3] || {})); break;
             case 'BulkAddRecord': ret.push(a[2].map(function (x, i) { var ch = {}; Object.keys(a[3]).forEach(function (k) { ch[k] = a[3][k][i]; }); return ajouter(t, ch); })); break;

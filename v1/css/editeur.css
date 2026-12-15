@@ -756,3 +756,14 @@ body {
   width: 100%;
   margin: 0.25rem 0 0.75rem;
 }
+
+/* Colonnes de la table qui ne sont pas des questions : à attribuer ou à supprimer */
+#vue .ed-colonnes { margin: 0 0 1rem; border: 1px solid var(--border-default-grey, #ddd); border-radius: 4px; background: #fff; }
+#vue .ed-colonnes > summary { cursor: pointer; padding: .6rem .9rem; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; font-weight: 700; }
+#vue .ed-colonnes__creees { font-weight: 400; color: var(--text-mention-grey, #666); }
+#vue .ed-colonnes__corps { padding: 0 .9rem .9rem; }
+#vue .ed-colonnes__liste { list-style: none; margin: 0 0 .75rem; padding: 0; display: grid; gap: .5rem; }
+#vue .ed-colonnes__ligne { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem 1rem; align-items: center; padding: .4rem 0; border-top: 1px solid var(--border-default-grey, #eee); }
+#vue .ed-colonnes__ligne .fr-checkbox-group { margin-bottom: 0; }
+#vue .ed-colonnes__alerte { grid-column: 1; color: var(--text-default-warning, #b34000); }
+#vue .ed-colonnes__confirmation { margin-top: .5rem; }

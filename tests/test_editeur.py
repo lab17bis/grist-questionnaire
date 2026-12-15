@@ -28,11 +28,11 @@ with sync_playwright() as p:
     # Ajouts : types nouveaux
     for val in ['new:DateTime|datetime', 'new:ChoiceList|classement', 'new:Text|lien', 'new:Text|heure']:
         pg.select_option(f'#ajout-{etape}', val)
-    pg.locator(f'[data-action="ajouter-matrice"]').first.click()
+    pg.select_option(f'#ajout-{etape}', 'genre:matrice')
     pg.locator('#p-lignesTexte').fill('Accueil\nRapidité')
     pg.locator('#p-colonnesTexte').fill('Non\nOui')
     pg.locator('#p-libelle').fill('Avis')
-    pg.locator(f'[data-action="ajouter-media"]').first.click()
+    pg.select_option(f'#ajout-{etape}', 'genre:media')
     pg.locator('#p-adresse').fill('https://exemple.fr/a.png')
     pg.locator('#p-description').fill('Schéma')
     verifier('structure : 6 éléments + 2 de départ', pg.locator('li.ed-item').count() == 2 + 6 - 0 or pg.locator('li.ed-item').count() == 8)

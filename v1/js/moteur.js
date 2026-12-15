@@ -185,10 +185,34 @@
     return liste;
   }
 
+  // Une case de tableau peut servir de cible à une condition : « tableau#ligne ».
+  // La ligne est repérée par son identifiant (ou, pour les anciens tableaux, par sa position).
+  function cleLigne(ligne, index) { return ligne && ligne.id ? ligne.id : String(index); }
+
+  function celluleMatrice(matrice, ligne, index) {
+    return {
+      id: matrice.id + "#" + cleLigne(ligne, index), genre: "question", type: "Choice", pseudo: true, matrice: matrice.id,
+      libelle: (matrice.libelle || "Tableau") + " · " + (ligne.libelle || "Ligne " + (index + 1)),
+      choix: (matrice.colonnesChoix || []).slice()
+    };
+  }
+
+  function cellulesMatrice(matrice) {
+    return (matrice.lignes || []).map(function (l, i) { return celluleMatrice(matrice, l, i); });
+  }
+
   function trouverElement(config, id) {
     var liste = elementsOrdonnes(config);
+    var pos = typeof id === "string" ? id.indexOf("#") : -1;
+    var cherche = pos > 0 ? id.slice(0, pos) : id;
     for (var i = 0; i < liste.length; i++) {
-      if (liste[i].element.id === id) { return liste[i].element; }
+      if (liste[i].element.id !== cherche) { continue; }
+      if (pos < 0) { return liste[i].element; }
+      var m = liste[i].element;
+      if (m.genre !== "matrice") { return null; }
+      var cellules = cellulesMatrice(m);
+      for (var k = 0; k < cellules.length; k++) { if (cellules[k].id === id) { return cellules[k]; } }
+      return null;
     }
     return null;
   }
@@ -288,6 +312,9 @@
         if (el.genre === "question") {
           resultat.valeurs[el.id] = visible ? valeursSaisies[el.id] : null;
         }
+        if (el.genre === "matrice") {
+          cellulesMatrice(el).forEach(function (c) { resultat.valeurs[c.id] = visible ? valeursSaisies[c.id] : null; });
+        }
       });
       // Une étape dont tous les éléments sont masqués serait vide : on la saute.
       if (etapeVisible && (etape.elements || []).length && !auMoinsUn) { resultat.etapes[etape.id] = false; }
@@ -302,7 +329,10 @@
     var problemes = [];
     var vues = {};
     var ids = {};
-    elementsOrdonnes(config).forEach(function (o) { ids[o.element.id] = o.element; });
+    elementsOrdonnes(config).forEach(function (o) {
+      ids[o.element.id] = o.element;
+      if (o.element.genre === "matrice") { cellulesMatrice(o.element).forEach(function (c) { ids[c.id] = c; }); }
+    });
 
     function verifierRegles(condition, ou, avant) {
       if (!condition || !condition.regles) { return; }
@@ -341,6 +371,7 @@
         }
         verifierRegles(el.condition, nom, vues);
         if (el.genre === "question") { vues[el.id] = true; }
+        if (el.genre === "matrice") { cellulesMatrice(el).forEach(function (c) { vues[c.id] = true; }); }
       });
     });
     return problemes;
@@ -423,6 +454,8 @@
     estVide: estVide,
     elementsOrdonnes: elementsOrdonnes,
     trouverElement: trouverElement,
+    cleLigne: cleLigne,
+    cellulesMatrice: cellulesMatrice,
     evaluerRegle: evaluerRegle,
     evaluerCondition: evaluerCondition,
     calculerVisibilite: calculerVisibilite,

@@ -36,7 +36,7 @@ Usages possibles : inscription à un événement, demande d'accompagnement, appe
   - ordre aléatoire des choix, pour ne pas favoriser le premier ;
   - libellés des notes extrêmes et du milieu sur une échelle.
 - **Classement par ordre** : la personne range les éléments avec la souris (glisser-déposer) ou avec les boutons Monter et Descendre. La réponse tient dans une seule cellule, une liste de choix ordonnée.
-- **Tableau de choix** (matrice) : une ligne par sujet, une colonne par réponse possible. Chaque ligne est enregistrée dans sa propre colonne de choix.
+- **Tableau de choix** (matrice) : une ligne par sujet, une colonne par réponse possible. Chaque ligne est enregistrée dans sa propre colonne de choix. Chaque ligne peut aussi servir de condition : une question placée après le tableau peut s'afficher seulement si la case « Oui » (ou toute autre colonne) est cochée sur telle ligne.
 - **Médias dans la page** : image (avec texte alternatif), son et vidéo (avec transcription), document PDF affiché dans la page ou proposé en téléchargement. Les adresses doivent commencer par `https://`.
 - **Éditeur** : éléments déplaçables à la souris ou avec les boutons, d'une étape à l'autre.
 - **Composants DSFR** : champs de saisie, boutons radio, cases à cocher, listes déroulantes, interrupteurs, encadrés, alertes.
@@ -63,11 +63,11 @@ Le modèle [`modele/modele-grist-questionnaire.grist`](modele/modele-grist-quest
 
 | Onglet de l'éditeur | Ce qu'on y règle |
 | --- | --- |
-| Réglages › Questions | En vue Liste ou Construction : étapes, questions (à partir des colonnes existantes ou de nouvelles colonnes), blocs de texte, tableaux de choix, médias, options de réponse, conditions d'affichage, déplacement par glisser-déposer |
+| Réglages › Questions | En vue Liste ou Construction : étapes, champs (un seul menu « Insérer un nouveau champ » : colonne existante, nouvelle question, bloc de texte, tableau de choix, média), options de réponse, conditions d'affichage, déplacement par glisser-déposer. Un panneau signale les colonnes de la table qui ne sont pas des questions : on peut les ajouter au questionnaire ou supprimer celles qui ne servent plus |
 | Réglages › Textes | Titre, introduction, bouton d'envoi, message de confirmation, période de réponse, mentions sur les données |
 | Réglages › Export et import | Configuration en JSON, à copier ou à reprendre dans un autre document (aucune réponse) |
 | En-tête et pied | Logo, bloc-marque, titre, sous-titre, boutons, pied de page, mention d'accessibilité |
-| Aperçu | Le questionnaire tel qu'il s'affichera, conditions comprises |
+| Aperçu | Le questionnaire tel qu'il s'affichera, conditions comprises. La case « Passer les champs obligatoires » permet d'avancer sans rien renseigner ; décochée, elle teste les messages d'erreur |
 | Publication | Connexion au formulaire publié, lien à diffuser, code d'intégration |
 | Statistiques | Visites des pages du document : par jour, par heure, par page (voir « Statistiques de visite ») |
 
@@ -137,6 +137,7 @@ L'onglet *Statistiques* de l'éditeur compte les affichages des pages du documen
 - Pas de dépôt de fichiers : Grist refuse l'enregistrement d'un fichier déposé par une personne anonyme (vérifié le 26 novembre 2026 sur grist.numerique.gouv.fr : « Cannot access attachment »). L'éditeur ne propose donc pas ce type de question et signale une question fichier déjà présente. Pour récupérer un document, demandez son adresse (réponse de type lien).
 - Le minimum de choix ne s'applique qu'aux questions renseignées : pour exiger une réponse, cochez aussi « Réponse obligatoire ».
 - Renommer une ligne de tableau garde sa colonne ; la supprimer du questionnaire conserve la colonne et ses données dans Grist.
+- Retirer une question du questionnaire ne supprime jamais sa colonne. La suppression passe par le panneau « Colonnes de la table qui ne sont pas des questions » : colonnes cochées une à une, nombre de réponses perdues affiché, confirmation explicite, et refus tant que la version enregistrée du questionnaire utilise encore la colonne. Le widget mémorise dans sa configuration (`colonnesCreees`) les colonnes qu'il a créées, pour les distinguer de celles qui existaient déjà.
 - Pas de calculs libres ni de redirection selon les réponses (un calcul se fait dans Grist, par une colonne formule de la table des réponses). Pas de jauge par option : le lien du formulaire publié permet seulement d'ajouter une réponse, pas de lire celles déjà reçues. Pour des inscriptions avec places et liste d'attente, ou pour répartir des ateliers en rotation à partir d'un classement des vœux, [espace-evenement](https://github.com/lab17bis/espace-evenement) les calcule dans Grist. Le pré-remplissage par l'adresse existe (`?pre_<Colonne>=`, voir plus haut).
 - Aucun audit RGAA n'a été mené.
 

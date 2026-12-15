@@ -167,6 +167,8 @@
       for (var j = 0; j < els.length; j++) {
         if (selection.type === "element" && els[j].id === selection.id) { return liste; }
         if (els[j].genre === "question") { liste.push(els[j]); }
+        // Chaque ligne d'un tableau de choix peut déclencher une condition (case cochée).
+        if (els[j].genre === "matrice") { M.cellulesMatrice(els[j]).forEach(function (c) { liste.push(c); }); }
       }
     }
     return liste;
@@ -186,19 +188,22 @@
     return M.trouverElement(E.config, E.selection.id);
   }
 
-  function colonnesUtilisees() {
+  function colonnesUtiliseesDe(config) {
     var u = {};
-    toutesQuestions().forEach(function (o) {
-      if (o.element.colonne) { u[o.element.colonne] = true; }
-      if (o.element.colonneAutre) { u[o.element.colonneAutre] = true; }
-    });
-    M.elementsOrdonnes(E.config).forEach(function (o) {
-      if (o.element.genre === "matrice") {
-        (o.element.lignes || []).forEach(function (l) { if (l.colonne) { u[l.colonne] = true; } });
+    M.elementsOrdonnes(config).forEach(function (o) {
+      var el = o.element;
+      if (el.genre === "question") {
+        if (el.colonne) { u[el.colonne] = true; }
+        if (el.colonneAutre) { u[el.colonneAutre] = true; }
+      }
+      if (el.genre === "matrice") {
+        (el.lignes || []).forEach(function (l) { if (l.colonne) { u[l.colonne] = true; } });
       }
     });
+    if (config.score && config.score.colonne) { u[config.score.colonne] = true; }
     return u;
   }
+  function colonnesUtilisees() { return colonnesUtiliseesDe(E.config); }
 
   // Après un import : les questions dont la colonne n'existe pas dans la table sont marquées « à créer »
   // (comme une question ajoutée à la main) ; les colonnes de précision et de lignes de tableau absentes
@@ -343,19 +348,21 @@
     var ex = await fetch("exemples/inscription-atelier.json").then(function (r) { return r.json(); });
     var existantes = {};
     E.toutesColonnes.forEach(function (c) { existantes[c.colId] = true; });
-    var actions = [];
+    var actions = [], creeesExemple = [];
     ex.etapes.forEach(function (et) {
       et.elements.forEach(function (el) {
         if (el.genre !== "question" || !el.colonne || existantes[el.colonne]) { return; }
         var info = { type: el.type || "Text", label: el.libelle || el.colonne };
         if (el.choix && el.choix.length) { info.widgetOptions = JSON.stringify({ choices: el.choix }); }
         actions.push(["AddColumn", E.tableId, el.colonne, info]);
+        creeesExemple.push(el.colonne);
         existantes[el.colonne] = true;
       });
     });
     if (actions.length) { await grist.docApi.applyUserActions(actions); }
     await chargerMeta();
     E.config = ex;
+    creeesExemple.forEach(noterColonneCreee);
     E.selection = null;
     E.choixModifies = {};
     marquerModifie(true);
@@ -421,23 +428,9 @@
       });
       html += "</ol>";
       html += "<div class=\"ed-ajouts\">" +
-        "<label class=\"fr-sr-only\" for=\"ajout-" + etape.id + "\">Ajouter une question à l'étape " + (i + 1) + "</label>" +
+        "<label class=\"fr-sr-only\" for=\"ajout-" + etape.id + "\">Insérer un nouveau champ dans l'étape " + (i + 1) + "</label>" +
         "<select class=\"fr-select\" id=\"ajout-" + etape.id + "\" data-action=\"ajouter-question\" data-etape=\"" + etape.id + "\">" +
-        "<option value=\"\" selected>+ Ajouter une question…</option>";
-      if (libres.length) {
-        html += "<optgroup label=\"Colonnes existantes non utilisées\">" + libres.map(function (c) {
-          return "<option value=\"col:" + esc(c.colId) + "\">" + esc(c.label || c.colId) + "</option>";
-        }).join("") + "</optgroup>";
-      }
-      html += "<optgroup label=\"Nouvelle question (crée une colonne)\">" + TYPES_NOUVELLE_QUESTION.map(function (t) {
-        return "<option value=\"new:" + t[0] + "\">" + esc(t[1]) + "</option>";
-      }).join("") + "</optgroup></select>" +
-        "<button type=\"button\" class=\"fr-btn fr-btn--sm fr-btn--secondary fr-icon-add-line fr-btn--icon-left\" data-action=\"ajouter-texte\" data-etape=\"" +
-        etape.id + "\">Texte</button>" +
-        "<button type=\"button\" class=\"fr-btn fr-btn--sm fr-btn--secondary fr-icon-add-line fr-btn--icon-left\" data-action=\"ajouter-matrice\" data-etape=\"" +
-        etape.id + "\">Tableau</button>" +
-        "<button type=\"button\" class=\"fr-btn fr-btn--sm fr-btn--secondary fr-icon-add-line fr-btn--icon-left\" data-action=\"ajouter-media\" data-etape=\"" +
-        etape.id + "\">Média</button></div>";
+        htmlOptionsAjout(libres) + "</select></div>";
       html += "</div>";
     });
     html += "<button type=\"button\" class=\"fr-btn fr-btn--secondary fr-icon-add-line fr-btn--icon-left\" data-action=\"ajouter-etape\">Ajouter une étape</button>";
@@ -803,11 +796,129 @@
         "Le questionnaire tel qu'il s'affichera, pleine largeur : cliquez un intitulé ou une proposition pour la renommer, cochez « Obligatoire », glissez un bloc ou utilisez « Déplacer après », « + » pour insérer. Cliquez un élément pour ouvrir ses réglages dans sa fiche." :
         "Vue condensée : type, caractère obligatoire et conditions de chaque élément.") + "</p></div>";
   }
+  /* ---------- Colonnes de la table non utilisées ---------- */
+
+  // Colonnes créées par le widget (mémorisées dans la configuration) : seules elles sont présentées comme telles.
+  function noterColonneCreee(colId) {
+    E.config.colonnesCreees = E.config.colonnesCreees || [];
+    if (colId && E.config.colonnesCreees.indexOf(colId) < 0) { E.config.colonnesCreees.push(colId); }
+  }
+
+  // Colonnes de la table qui ne sont ni une question, ni une précision, ni le score.
+  // « enregistree » : la version enregistrée du questionnaire (celle que le formulaire public lit) s'en sert encore.
+  function colonnesLibres() {
+    var utilisees = colonnesUtilisees();
+    var enregistree = colonnesUtiliseesDe(E.colConfig ? json(E.colConfig.description, {}) || {} : {});
+    var creees = E.config.colonnesCreees || [];
+    return E.colonnes.filter(function (c) { return !utilisees[c.colId] && !estFormule(c) && !estFichier(c); }).map(function (c) {
+      return { c: c, creee: creees.indexOf(c.colId) >= 0, enregistree: !!enregistree[c.colId] };
+    });
+  }
+
+  function texteTypeColonne(c) {
+    var fam = M.famille(c.type);
+    return { texte: "Texte", nombre: "Nombre", date: "Date", choix: "Choix", choix_multiple: "Choix multiples", ref: "Référence",
+      ref_multiple: "Références", booleen: "Oui / Non" }[fam] || c.type;
+  }
+
+  async function chargerComptes() {
+    if (E.comptes || E.comptesEnCours) { return; }
+    E.comptesEnCours = true;
+    try {
+      var d = await grist.docApi.fetchTable(E.tableId);
+      var res = {};
+      Object.keys(d).forEach(function (k) {
+        if (k === "id") { return; }
+        res[k] = (d[k] || []).filter(function (v) { return v !== null && v !== undefined && v !== "" && v !== 0 && v !== false && !(Array.isArray(v) && v.length <= 1 && (v.length === 0 || v[0] === "L")); }).length;
+      });
+      E.comptes = res;
+    } catch (e) { E.comptes = {}; }
+    E.comptesEnCours = false;
+    E.cleColonnes = null;
+    rafraichirColonnes();
+  }
+
+  function htmlColonnesLibres() {
+    var liste = colonnesLibres();
+    if (!liste.length) { return ""; }
+    var nbCreees = liste.filter(function (x) { return x.creee; }).length;
+    var cochees = E.colCochees || {};
+    var aSupprimer = liste.filter(function (x) { return cochees[x.c.colId] && !x.enregistree; });
+    var ouvert = !!E.ouverts["colonnes-libres"];
+    var html = "<details class=\"ed-colonnes\" data-ouvert-id=\"colonnes-libres\"" + (ouvert ? " open" : "") + ">" +
+      "<summary><span class=\"ed-colonnes__titre\">Colonnes de la table qui ne sont pas des questions</span> " +
+      "<span class=\"fr-badge fr-badge--sm fr-badge--warning fr-badge--no-icon\">" + liste.length + "</span>" +
+      (nbCreees ? " <span class=\"fr-text--xs ed-colonnes__creees\">dont " + nbCreees + " créée" + (nbCreees > 1 ? "s" : "") + " par ce widget</span>" : "") + "</summary>" +
+      "<div class=\"ed-colonnes__corps\"><p class=\"fr-text--sm\">Ces colonnes existent dans la table mais aucune question ne les utilise. " +
+      "Ajoutez-les au questionnaire, ou supprimez celles qui ne servent plus (essais, questions retirées).</p><ul class=\"ed-colonnes__liste\">";
+    liste.forEach(function (x) {
+      var c = x.c, id = "colx-" + c.colId;
+      var n = E.comptes ? (E.comptes[c.colId] || 0) : null;
+      var meta = [texteTypeColonne(c), x.creee ? "créée par ce widget" : "déjà présente dans la table",
+        n === null ? "lecture des réponses…" : (n ? n + " réponse" + (n > 1 ? "s" : "") + " renseignée" + (n > 1 ? "s" : "") : "aucune donnée")];
+      html += "<li class=\"ed-colonnes__ligne\"><div class=\"fr-checkbox-group fr-checkbox-group--sm\">" +
+        "<input type=\"checkbox\" id=\"" + id + "\" data-action=\"col-cocher\" data-col=\"" + esc(c.colId) + "\"" +
+        (cochees[c.colId] && !x.enregistree ? " checked" : "") + (x.enregistree ? " disabled" : "") + ">" +
+        "<label class=\"fr-label\" for=\"" + id + "\">" + esc(c.label || c.colId) + "<span class=\"fr-hint-text\">" + esc(meta.join(" · ")) + "</span></label></div>" +
+        (x.enregistree ? "<p class=\"fr-text--xs fr-mb-0 ed-colonnes__alerte\">Encore utilisée par la version enregistrée : enregistrez d'abord le questionnaire.</p>" : "") +
+        "<button type=\"button\" class=\"fr-btn fr-btn--sm fr-btn--secondary fr-icon-add-line fr-btn--icon-left\" data-action=\"col-attribuer\" data-col=\"" + esc(c.colId) + "\">Ajouter comme question</button></li>";
+    });
+    html += "</ul>";
+    if (E.suppressionDemandee && aSupprimer.length) {
+      var total = aSupprimer.reduce(function (t, x) { return t + (E.comptes ? (E.comptes[x.c.colId] || 0) : 0); }, 0);
+      html += "<div class=\"fr-alert fr-alert--warning fr-alert--sm ed-colonnes__confirmation\" role=\"alert\"><p><strong>Suppression définitive de " +
+        aSupprimer.length + " colonne" + (aSupprimer.length > 1 ? "s" : "") + " de la table « " + esc(E.tableId) + " »</strong> : " +
+        aSupprimer.map(function (x) { return "« " + esc(x.c.label || x.c.colId) + " »"; }).join(", ") + ". " +
+        (total ? "Les " + total + " valeur" + (total > 1 ? "s" : "") + " renseignée" + (total > 1 ? "s" : "") + " qu'elles contiennent seront perdues. " : "Elles ne contiennent aucune donnée. ") +
+        "Les vues ou formules Grist qui les utilisent seront aussi touchées.</p>" +
+        "<ul class=\"fr-btns-group fr-btns-group--inline fr-btns-group--sm\"><li><button type=\"button\" class=\"fr-btn fr-btn--sm\" data-action=\"col-supprimer-confirmer\">Oui, supprimer définitivement</button></li>" +
+        "<li><button type=\"button\" class=\"fr-btn fr-btn--sm fr-btn--secondary\" data-action=\"col-supprimer-annuler\">Annuler</button></li></ul></div>";
+    } else {
+      html += "<button type=\"button\" class=\"fr-btn fr-btn--sm fr-btn--tertiary fr-icon-delete-line fr-btn--icon-left\" data-action=\"col-supprimer\"" +
+        (aSupprimer.length ? "" : " disabled") + ">Supprimer les colonnes cochées" + (aSupprimer.length ? " (" + aSupprimer.length + ")" : "") + "</button>";
+    }
+    return html + "</div></details>";
+  }
+
+  function rafraichirColonnes() {
+    var z = $("#colonnes-libres");
+    if (!z) { return; }
+    var html = htmlColonnesLibres();
+    var cle = html;
+    if (E.cleColonnes === cle) { return; }
+    E.cleColonnes = cle;
+    z.innerHTML = html;
+    if (html && !E.comptes) { chargerComptes(); }
+  }
+
+  async function supprimerColonnesCochees() {
+    var cochees = E.colCochees || {};
+    var cibles = colonnesLibres().filter(function (x) { return cochees[x.c.colId] && !x.enregistree; }).map(function (x) { return x.c.colId; });
+    E.suppressionDemandee = false;
+    if (!cibles.length) { rafraichirColonnes(); return; }
+    try {
+      await grist.docApi.applyUserActions(cibles.map(function (id) { return ["RemoveColumn", E.tableId, id]; }));
+      E.config.colonnesCreees = (E.config.colonnesCreees || []).filter(function (id) { return cibles.indexOf(id) < 0; });
+      if (!E.config.colonnesCreees.length) { delete E.config.colonnesCreees; }
+      E.colCochees = {};
+      E.comptes = null;
+      await chargerMeta();
+      marquerModifie(true);
+      message("info", cibles.length + " colonne" + (cibles.length > 1 ? "s supprimées" : " supprimée") + " de la table. Cliquez sur « Enregistrer » pour mettre à jour le questionnaire.");
+    } catch (e) {
+      message("error", "Suppression impossible : " + (e && e.message ? e.message : e));
+    }
+    E.cleColonnes = null;
+    rafraichirColonnes();
+    rafraichirStructure();
+  }
+
   function afficherQuestions() {
     var vue = $("#vue");
     var construction = modeQuestions() === "construction";
-    vue.innerHTML = htmlBascule() + "<div class=\"ed-grille" + (construction ? " ed-grille--construction" : "") + "\"><div class=\"ed-structure\" id=\"structure\"></div>" +
+    vue.innerHTML = htmlBascule() + "<div id=\"colonnes-libres\" class=\"ed-colonnes-zone\"></div><div class=\"ed-grille" + (construction ? " ed-grille--construction" : "") + "\"><div class=\"ed-structure\" id=\"structure\"></div>" +
       (construction ? "" : "<div class=\"ed-panneau ed-proprietes\" id=\"proprietes\"></div>") + "</div>";
+    E.cleColonnes = null;
     rafraichirStructure();
     rafraichirProprietes();
   }
@@ -815,6 +926,7 @@
   function rafraichirStructure() {
     var s = $("#structure");
     if (!s) { return; }
+    rafraichirColonnes();
     if (modeQuestions() === "construction") {
       // Le focus (et la position du curseur) est rendu au champ qu'on était en train de remplir.
       var actif = document.activeElement, memoire = null;
@@ -847,13 +959,9 @@
   }
 
   // Menu d'ajout (le même que celui de la Liste), placé à une position de l'étape.
-  function htmlMenuAjout(etape, position) {
-    var utilisees = colonnesUtilisees();
-    var libres = E.colonnes.filter(function (c) { return !utilisees[c.colId] && !estFormule(c) && !estFichier(c); });
-    var pos = " data-position=\"" + position + "\"";
-    var idSel = "ins-" + etape.id + "-" + position;
-    var html = "<div class=\"ed-ajouts ed-inserer__menu\"><label class=\"fr-sr-only\" for=\"" + idSel + "\">Insérer une question ici</label>" +
-      "<select class=\"fr-select\" id=\"" + idSel + "\" data-action=\"ajouter-question\" data-etape=\"" + etape.id + "\"" + pos + "><option value=\"\" selected>+ Insérer une question…</option>";
+  // Options communes des deux menus d'insertion : un seul menu pour tous les types de champ.
+  function htmlOptionsAjout(libres) {
+    var html = "<option value=\"\" selected>+ Insérer un nouveau champ…</option>";
     if (libres.length) {
       html += "<optgroup label=\"Colonnes existantes non utilisées\">" + libres.map(function (c) {
         return "<option value=\"col:" + esc(c.colId) + "\">" + esc(c.label || c.colId) + "</option>";
@@ -861,11 +969,20 @@
     }
     html += "<optgroup label=\"Nouvelle question (crée une colonne)\">" + TYPES_NOUVELLE_QUESTION.map(function (t) {
       return "<option value=\"new:" + t[0] + "\">" + esc(t[1]) + "</option>";
-    }).join("") + "</optgroup></select>";
-    [["ajouter-texte", "Texte"], ["ajouter-matrice", "Tableau"], ["ajouter-media", "Média"]].forEach(function (a) {
-      html += "<button type=\"button\" class=\"fr-btn fr-btn--sm fr-btn--secondary fr-icon-add-line fr-btn--icon-left\" data-action=\"" + a[0] + "\" data-etape=\"" + etape.id + "\"" + pos + ">" + a[1] + "</button>";
-    });
-    return html + "</div>";
+    }).join("") + "</optgroup>";
+    html += "<optgroup label=\"Autres éléments (sans colonne)\">" +
+      "<option value=\"genre:texte\">Bloc de texte</option>" +
+      "<option value=\"genre:matrice\">Tableau de choix</option>" +
+      "<option value=\"genre:media\">Média (image, audio, vidéo)</option></optgroup>";
+    return html;
+  }
+  function htmlMenuAjout(etape, position) {
+    var utilisees = colonnesUtilisees();
+    var libres = E.colonnes.filter(function (c) { return !utilisees[c.colId] && !estFormule(c) && !estFichier(c); });
+    var idSel = "ins-" + etape.id + "-" + position;
+    return "<div class=\"ed-ajouts ed-inserer__menu\"><label class=\"fr-sr-only\" for=\"" + idSel + "\">Insérer un nouveau champ ici</label>" +
+      "<select class=\"fr-select\" id=\"" + idSel + "\" data-action=\"ajouter-question\" data-etape=\"" + etape.id + "\" data-position=\"" + position + "\">" +
+      htmlOptionsAjout(libres) + "</select></div>";
   }
   function htmlInserer(etape, position) {
     var ouvert = E.insertion === etape.id + ":" + position;
@@ -1255,12 +1372,15 @@
   async function afficherApercu() {
     $("#vue").innerHTML = "<div class=\"fr-notice fr-notice--info fr-mb-2w\"><div class=\"fr-container\"><div class=\"fr-notice__body\">" +
       "<p class=\"fr-notice__title\">Aperçu interactif : la logique conditionnelle fonctionne, rien n'est enregistré.</p></div></div></div>" +
+      "<div class=\"fr-checkbox-group fr-checkbox-group--sm fr-mb-2w\"><input type=\"checkbox\" id=\"apercu-passer\" data-action=\"apercu-passer\"" + (E.apercuPasser === false ? "" : " checked") + ">" +
+      "<label class=\"fr-label\" for=\"apercu-passer\">Passer les champs obligatoires" +
+      "<span class=\"fr-hint-text\">Avancer d'une étape sans renseigner les champs obligatoires. Décochez pour tester les messages d'erreur.</span></label></div>" +
       "<div class=\"ed-apercu\" id=\"apercu\"></div>";
     if (!E.toutesColonnesDoc) {
       E.toutesColonnesDoc = colonnesEnLignes(await grist.docApi.fetchTable("_grist_Tables_column"));
     }
     await chargerRefValues();
-    R.monter($("#apercu"), { config: E.config, champs: champsPourRendu(), apercu: true });
+    R.monter($("#apercu"), { config: E.config, champs: champsPourRendu(), apercu: true, passerObligatoires: E.apercuPasser !== false });
   }
 
   /* ---------- Vue « Publication » ---------- */
@@ -1506,6 +1626,7 @@
         }));
         nouvelles.forEach(function (el, i) {
           el.colonne = res.retValues[i].colId;
+          noterColonneCreee(el.colonne);
           el.type = el.aCreer.type;
           delete el.aCreer;
           delete el.colonneVoulue;
@@ -1531,6 +1652,7 @@
           return ["AddColumn", E.tableId, sanitizerColId(nomM), { type: "Choice", label: nomM, isFormula: false, widgetOptions: JSON.stringify({ choices: c.m.colonnesChoix || [] }) }];
         }));
         compagnes.forEach(function (c, i) {
+          noterColonneCreee(resC.retValues[i].colId);
           if (c.el) { c.el.colonneAutre = resC.retValues[i].colId; } else { c.l.colonne = resC.retValues[i].colId; }
         });
       }
@@ -1575,6 +1697,7 @@
       if (sc && sc.actif && sc.colonne && !colonne(sc.colonne)) {
         var resS = await grist.docApi.applyUserActions([["AddColumn", E.tableId, sanitizerColId(sc.colonne), { type: "Numeric", label: sc.colonne, isFormula: false }]]);
         sc.colonne = resS.retValues[0].colId;
+        noterColonneCreee(sc.colonne);
         await chargerMeta();
       }
 
@@ -1648,7 +1771,7 @@
     // Les règles qui visaient l'élément supprimé sont retirées.
     function nettoyer(obj) {
       if (obj.condition && obj.condition.regles) {
-        obj.condition.regles = obj.condition.regles.filter(function (r) { return r.element !== id; });
+        obj.condition.regles = obj.condition.regles.filter(function (r) { return r.element !== id && String(r.element).indexOf(id + "#") !== 0; });
         if (!obj.condition.regles.length) { obj.condition = null; }
       }
     }
@@ -1666,7 +1789,21 @@
   function ajouterQuestion(idEtape, valeur, position) {
     var etape = trouverEtape(idEtape);
     var el;
-    if (valeur.indexOf("col:") === 0) {
+    if (valeur.indexOf("genre:") === 0) {
+      var genre = valeur.slice(6);
+      if (genre === "texte") {
+        el = { id: M.nouvelId("t"), genre: "texte", style: "paragraphe", titre: "", texte: "", condition: null };
+      } else if (genre === "matrice") {
+        el = { id: M.nouvelId("m"), genre: "matrice", libelle: "Nouveau tableau", aide: "", obligatoire: false,
+          lignes: [{ id: M.nouvelId("l"), libelle: "Ligne 1", colonne: null }, { id: M.nouvelId("l"), libelle: "Ligne 2", colonne: null }],
+          colonnesChoix: ["Pas d'accord", "D'accord"], condition: null };
+      } else {
+        el = { id: M.nouvelId("i"), genre: "media", type: "image", adresse: "", titre: "", description: "", condition: null };
+      }
+      placerElement(etape, el, position);
+      E.selection = { type: "element", id: el.id };
+      return;
+    } else if (valeur.indexOf("col:") === 0) {
       var c = colonne(valeur.slice(4));
       el = {
         id: M.nouvelId("q"), genre: "question", colonne: c.colId, libelle: c.label || c.colId,
@@ -1710,6 +1847,16 @@
       if (E.selection && E.selection.type === "element" && E.selection.id === id) { return; }
       E.selection = { type: "element", id: id }; marquerChoisi(id); rafraichirProprietes(); return;
     }
+    if (action === "col-attribuer") {
+      var derniere = E.config.etapes[E.config.etapes.length - 1];
+      ajouterQuestion(derniere.id, "col:" + b.getAttribute("data-col"));
+      marquerModifie(true); rafraichirStructure(); rafraichirProprietes();
+      message("info", "Colonne ajoutée à la fin de l'étape " + E.config.etapes.length + ". Déplacez-la où vous voulez.");
+      return;
+    }
+    if (action === "col-supprimer") { E.suppressionDemandee = true; E.cleColonnes = null; rafraichirColonnes(); return; }
+    if (action === "col-supprimer-annuler") { E.suppressionDemandee = false; E.cleColonnes = null; rafraichirColonnes(); return; }
+    if (action === "col-supprimer-confirmer") { supprimerColonnesCochees(); return; }
     if (action === "inserer") {
       var cle = b.getAttribute("data-etape") + ":" + b.getAttribute("data-position");
       E.insertion = E.insertion === cle ? null : cle;
@@ -1743,26 +1890,6 @@
         supprimerReferences(id);
         if (E.selection && E.selection.id === id) { E.selection = null; }
         message("info", "Élément retiré du questionnaire. La colonne Grist et ses données sont conservées.");
-        break;
-      case "ajouter-texte":
-        var et = trouverEtape(b.getAttribute("data-etape"));
-        var t = { id: M.nouvelId("t"), genre: "texte", style: "paragraphe", titre: "", texte: "", condition: null };
-        placerElement(et, t, b.getAttribute("data-position"));
-        E.selection = { type: "element", id: t.id };
-        break;
-      case "ajouter-matrice":
-        var em = trouverEtape(b.getAttribute("data-etape"));
-        var mx = { id: M.nouvelId("m"), genre: "matrice", libelle: "Nouveau tableau", aide: "", obligatoire: false,
-          lignes: [{ libelle: "Ligne 1", colonne: null }, { libelle: "Ligne 2", colonne: null }],
-          colonnesChoix: ["Pas d'accord", "D'accord"], condition: null };
-        placerElement(em, mx, b.getAttribute("data-position"));
-        E.selection = { type: "element", id: mx.id };
-        break;
-      case "ajouter-media":
-        var ei = trouverEtape(b.getAttribute("data-etape"));
-        var md = { id: M.nouvelId("i"), genre: "media", type: "image", adresse: "", titre: "", description: "", condition: null };
-        placerElement(ei, md, b.getAttribute("data-position"));
-        E.selection = { type: "element", id: md.id };
         break;
       case "ajouter-etape":
         var n = { id: M.nouvelId("e"), titre: "Nouvelle étape", description: "", condition: null, elements: [] };
@@ -1893,6 +2020,19 @@
       return;
     }
 
+    if (t.getAttribute("data-action") === "col-cocher") {
+      if (finale) {
+        E.colCochees = E.colCochees || {};
+        if (t.checked) { E.colCochees[t.getAttribute("data-col")] = true; } else { delete E.colCochees[t.getAttribute("data-col")]; }
+        E.suppressionDemandee = false; E.cleColonnes = null; rafraichirColonnes();
+      }
+      return;
+    }
+    if (t.getAttribute("data-action") === "apercu-passer") {
+      if (finale) { E.apercuPasser = t.checked; afficherApercu(); }
+      return;
+    }
+
     // Activation / mode de condition
     if (t.getAttribute("data-action") === "condition-activer" || t.getAttribute("data-action") === "logique-activer") {
       var obj = objetChoisi();
@@ -1980,13 +2120,14 @@
     } else if (prop === "lignesTexte") {
       var libs = valeur.split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
       var anciennes = o.lignes || [], parLibelle = {}, prises = {};
-      anciennes.forEach(function (l) { parLibelle[l.libelle] = l; });
+      // Chaque ligne garde un identifiant stable (les anciens tableaux gardent leur position) : les conditions qui visent une case la suivent.
+      anciennes.forEach(function (l, i) { if (!l.id) { l.id = String(i); } parLibelle[l.libelle] = l; });
       var nouvelles = libs.map(function (t, i) {
         var l = parLibelle[t];
         if (l && !prises[t]) { prises[t] = true; return l; }
         var vieille = anciennes[i];
-        if (vieille && libs.indexOf(vieille.libelle) < 0 && vieille.colonne) { return { libelle: t, colonne: vieille.colonne }; }
-        return { libelle: t, colonne: null };
+        if (vieille && libs.indexOf(vieille.libelle) < 0) { return { id: vieille.id, libelle: t, colonne: vieille.colonne || null }; }
+        return { id: M.nouvelId("l"), libelle: t, colonne: null };
       });
       o.lignes = nouvelles;
     } else if (prop === "pointsTexte") {
