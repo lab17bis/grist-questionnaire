@@ -2,6 +2,11 @@
 
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
+## 2026-12-16 (dépôt, accusé, reprise de saisie)
+- **Numéro de dépôt et date de réception** : colonnes `Depot_numero` (numéro de ligne Grist, début réglable), `Recu_le` (NOW() à la création) et `Dans_periode` (réponse arrivée dans la période de réponse, heure de Paris), créées à l'enregistrement quand l'option est cochée (*Textes*). Les réponses hors période sont marquées, pas refusées.
+- **Accusé de réception** à la confirmation : numéro, date, récapitulatif des réponses (facultatif), impression ou PDF.
+- **Reprise de saisie** : la saisie survit à un rechargement de la page (onglet seulement, effacée à l'envoi) ; désactivable. Rien ne change pour les questionnaires existants : les trois options sont neutres tant qu'elles ne sont pas réglées, sauf la reprise de saisie, active par défaut.
+
 ## 2026-12-15 (Recherche établissement)
 - Recherche d'établissement : un critère de recherche par mot (« lycée jean jaurès reims » trouve le bon établissement en premier)
 

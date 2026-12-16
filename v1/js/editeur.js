@@ -328,6 +328,25 @@
     };
   }
 
+  // Colonnes techniques du suivi des dépôts : remplies par Grist, jamais proposées comme questions.
+  var COLONNES_DEPOT = { numero: "Depot_numero", recu: "Recu_le", periode: "Dans_periode" };
+  function colonneDepot(colId) { return colId === COLONNES_DEPOT.numero || colId === COLONNES_DEPOT.recu || colId === COLONNES_DEPOT.periode; }
+
+  // Date saisie (datetime-local, lue comme heure de Paris) en secondes depuis 1970.
+  function epochParis(texte) {
+    var m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(texte || "");
+    if (!m) { return null; }
+    var u = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+    function decalage(t) {
+      var p = {};
+      new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Paris", hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" })
+        .formatToParts(new Date(t)).forEach(function (x) { p[x.type] = +x.value; });
+      return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - t;
+    }
+    var t1 = u - decalage(u);
+    return Math.round((u - decalage(t1)) / 1000);
+  }
+
   async function chargerMeta() {
     var tables = colonnesEnLignes(await grist.docApi.fetchTable("_grist_Tables"));
     var table = tables.find(function (t) { return t.tableId === E.tableId; });
@@ -337,7 +356,7 @@
     E.colConfig = cols.find(function (c) { return c.colId === M.NOM_COLONNE_CONFIG; }) || null;
     E.colonnes = cols.filter(function (c) {
       return c.colId !== M.NOM_COLONNE_CONFIG && c.colId !== "manualSort" &&
-        c.colId.indexOf("gristHelper_") !== 0;
+        c.colId.indexOf("gristHelper_") !== 0 && !colonneDepot(c.colId);
     });
     E.toutesColonnes = cols;
   }
@@ -1406,6 +1425,7 @@
     html += champTexte("c.envoi.bouton", "Libellé du bouton d'envoi", c.envoi.bouton || "Envoyer");
     html += champTexte("c.envoi.titreConfirmation", "Titre du message de confirmation", c.envoi.titreConfirmation || "");
     html += champTexte("c.envoi.messageConfirmation", "Message de confirmation", c.envoi.messageConfirmation || "", { multiligne: true });
+    html += champCase("c.envoi.brouillon", "Garder la saisie en cas de rechargement de la page", c.envoi.brouillon !== false, "La saisie reste dans l'onglet de la personne (jusqu'à l'envoi ou la fermeture de l'onglet), sur son appareil uniquement.");
     html += champCase("c.envoi.autreReponse", "Proposer d'envoyer une autre réponse", !!c.envoi.autreReponse);
     html += champCase("c.envoi.indiceEtapes", "Prévenir quand des étapes sont masquées par leurs conditions", c.envoi.indiceEtapes !== false, "Affiche « Les étapes qui ne correspondent pas à vos réponses ne sont pas affichées. » au-dessus du bouton d'envoi, quand la dernière étape visible n'est pas la dernière du questionnaire.");
     c.score = c.score || {};
@@ -1420,10 +1440,16 @@
     }
     c.ouverture = c.ouverture || {};
     html += "<h2 class=\"fr-h5 ed-section-titre\">Période de réponse</h2>";
-    html += "<p class=\"fr-text--sm\">Facultatif. Avant l'ouverture ou après la clôture, la page n'affiche qu'un message et n'envoie rien. Ce contrôle se fait dans le navigateur : il guide les personnes, il n'empêche pas un envoi fabriqué à la main. Pour une limite stricte, dépubliez le formulaire Grist à la clôture (ou utilisez un outil qui contrôle les dates dans Grist, comme grist-consultation).</p>";
+    html += "<p class=\"fr-text--sm\">Facultatif. Avant l'ouverture ou après la clôture, la page n'affiche qu'un message et n'envoie rien. Ce contrôle se fait dans le navigateur : il guide les personnes, il n'empêche pas un envoi fabriqué à la main. Pour savoir quelles réponses sont arrivées dans la période, activez le numéro de dépôt ci-dessous ; pour une limite stricte, dépubliez le formulaire Grist à la clôture.</p>";
     html += champTexte("c.ouverture.debut", "Réponses acceptées à partir du (facultatif)", c.ouverture.debut || "", { type: "datetime-local" });
     html += champTexte("c.ouverture.fin", "Réponses acceptées jusqu'au (facultatif)", c.ouverture.fin || "", { type: "datetime-local", aide: "Date et heure de clôture, heure de l'appareil de la personne qui répond." });
     html += champTexte("c.ouverture.messageApres", "Message après la clôture (facultatif)", c.ouverture.messageApres || "", { multiligne: true, lignes: 2, aide: "Par défaut : « Les réponses étaient acceptées jusqu'au … »." });
+    c.depot = c.depot || {};
+    html += "<h2 class=\"fr-h5 ed-section-titre\">Numéro de dépôt et date de réception</h2>";
+    html += "<p class=\"fr-text--sm\">Facultatif. Grist attribue à chaque réponse un numéro unique et note la date de réception à son horloge (la personne ne peut pas la modifier). La personne reçoit un accusé de réception avec ce numéro, à imprimer ou enregistrer en PDF. Avec une période de réponse, une colonne indique aussi si la réponse est arrivée dans la période : Grist ne sait pas refuser une réponse selon la date, elle est donc enregistrée et marquée, à vous de ne compter que les réponses dans la période.</p>";
+    html += champCase("c.depot.actif", "Numéroter les dépôts et dater leur réception", !!c.depot.actif, "Crée les colonnes Depot_numero et Recu_le (et Dans_periode si une période est réglée) à l'enregistrement.");
+    html += champTexte("c.depot.prefixe", "Début du numéro", c.depot.prefixe || "D", { aide: "Lettres, chiffres et tirets, 10 caractères au plus. Exemple : D-00042." });
+    html += champCase("c.depot.recapitulatif", "Joindre à l'accusé le récapitulatif des réponses", c.depot.recapitulatif !== false, "Les tableaux de choix et les blocs répétables ne sont pas détaillés.");
     html += "<h2 class=\"fr-h5 ed-section-titre\">Données personnelles</h2>";
     html += champTexte("c.mentionsDonnees", "Mentions sur le traitement des données", c.mentionsDonnees || "", {
       multiligne: true, lignes: 5,
@@ -1858,6 +1884,32 @@
         var resS = await grist.docApi.applyUserActions([["AddColumn", E.tableId, sanitizerColId(sc.colonne), { type: "Numeric", label: sc.colonne, isFormula: false }]]);
         sc.colonne = resS.retValues[0].colId;
         noterColonneCreee(sc.colonne);
+        await chargerMeta();
+      }
+
+      // 3b bis. Suivi des dépôts : colonnes remplies par Grist (numéro, date de réception, dans la période).
+      var dp = E.config.depot;
+      if (dp && dp.actif) {
+        dp.prefixe = String(dp.prefixe || "D").replace(/[^A-Za-z0-9-]/g, "").slice(0, 10) || "D";
+        var existe = function (id) { return E.toutesColonnes.some(function (c) { return c.colId === id; }); };
+        var acts = [];
+        var fNum = "\"{}-{:05d}\".format(\"" + dp.prefixe + "\", $id)";
+        if (existe(COLONNES_DEPOT.numero)) { acts.push(["ModifyColumn", E.tableId, COLONNES_DEPOT.numero, { formula: fNum, isFormula: true }]); }
+        else { acts.push(["AddColumn", E.tableId, COLONNES_DEPOT.numero, { type: "Text", label: "Numéro de dépôt", isFormula: true, formula: fNum }]); noterColonneCreee(COLONNES_DEPOT.numero); }
+        if (!existe(COLONNES_DEPOT.recu)) {
+          acts.push(["AddColumn", E.tableId, COLONNES_DEPOT.recu, { type: "DateTime:Europe/Paris", label: "Reçue le", isFormula: false, formula: "NOW()" }]);
+          noterColonneCreee(COLONNES_DEPOT.recu);
+        }
+        var deb = epochParis((E.config.ouverture || {}).debut), fin = epochParis((E.config.ouverture || {}).fin);
+        if (deb !== null || fin !== null) {
+          var cond = ["$Recu_le is not None"];
+          if (deb !== null) { cond.push("$Recu_le.timestamp() >= " + deb); }
+          if (fin !== null) { cond.push("$Recu_le.timestamp() <= " + fin); }
+          var fPer = cond.join(" and ");
+          if (existe(COLONNES_DEPOT.periode)) { acts.push(["ModifyColumn", E.tableId, COLONNES_DEPOT.periode, { formula: fPer, isFormula: true }]); }
+          else { acts.push(["AddColumn", E.tableId, COLONNES_DEPOT.periode, { type: "Bool", label: "Reçue dans la période", isFormula: true, formula: fPer }]); noterColonneCreee(COLONNES_DEPOT.periode); }
+        }
+        await grist.docApi.applyUserActions(acts);
         await chargerMeta();
       }
 

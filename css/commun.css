@@ -188,3 +188,16 @@
   border: 1px solid var(--border-default-grey, #ddd); box-shadow: 0 4px 8px rgba(0,0,0,.15); max-height: 16rem; overflow-y: auto; }
 .qd-lieux__option { padding: .5rem 1rem; cursor: pointer; }
 .qd-lieux__option:hover, .qd-lieux__option[aria-selected="true"] { background: var(--background-alt-blue-france, #f5f5fe); }
+
+/* Accusé de réception : à l'écran sous la confirmation, seul sur la page à l'impression. */
+.qd-accuse__recap { margin: 0; }
+.qd-accuse__recap dt { font-weight: 700; margin-top: .75rem; }
+.qd-accuse__recap dd { margin: 0; }
+.qd-accuse__imprimer { margin-top: 1rem; }
+@media print {
+  body * { visibility: hidden; }
+  .qd-accuse, .qd-accuse * { visibility: visible; }
+  .qd-accuse { position: absolute; left: 0; top: 0; width: 100%; margin: 0; }
+  .qd-accuse__imprimer { display: none; }
+  .qd-accuse__details > summary { list-style: none; }
+}

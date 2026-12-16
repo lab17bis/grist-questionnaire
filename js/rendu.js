@@ -1373,6 +1373,49 @@
       return s.questions ? s : null;
     }
     var scoreEnvoye = null;
+    var accuse = null;
+
+    // Numéro de ligne rendu par Grist à la création : il sert de numéro de dépôt (même formule que la colonne Depot_numero).
+    function idDepot(rep) {
+      var id = rep && rep.records && rep.records[0] && rep.records[0].id;
+      return typeof id === "number" ? id : null;
+    }
+    function numeroDepot(id) {
+      var pre = String((config.depot && config.depot.prefixe) || "D").replace(/[^A-Za-z0-9-]/g, "").slice(0, 10) || "D";
+      return pre + "-" + ("00000" + id).slice(-Math.max(5, String(id).length));
+    }
+
+    // Récapitulatif des réponses affichées, relevé avant l'envoi (les tableaux de choix et blocs répétables ne sont pas détaillés).
+    function construireRecapitulatif() {
+      var lignes = [];
+      Object.keys(questions).forEach(function (id) {
+        var q = questions[id];
+        if (!visibilite.elements[id] || q.famille === "matrice" || q.famille === "repetable" || !q.element) { return; }
+        var v = q.lire(), t;
+        if (v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length)) { t = "—"; }
+        else if (typeof v === "boolean") { t = v ? "Oui" : "Non"; }
+        else if (Array.isArray(v)) { t = v.map(String).join(", "); }
+        else { t = String(v); }
+        lignes.push([q.element.libelle || "Question", t]);
+      });
+      return lignes;
+    }
+
+    function blocAccuse() {
+      var a = accuse;
+      var quand = a.le.toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" });
+      var enfants = [h("h2", { class: "fr-h5", text: "Accusé de réception" })];
+      enfants.push(h("p", { class: "fr-text--bold", text: a.id !== null ? "Numéro de dépôt : " + numeroDepot(a.id) : "Numéro de dépôt : indisponible" }));
+      enfants.push(h("p", { class: "fr-text--sm", text: "Réponse envoyée le " + quand + " (heure de votre appareil)." }));
+      if (a.id === null) { enfants.push(h("p", { class: "fr-text--sm", text: "Grist n'a pas renvoyé de numéro pour cet envoi : conservez cette page si vous en avez besoin." })); }
+      if (a.recap && a.recap.length) {
+        var dl = h("dl", { class: "qd-accuse__recap" }, []);
+        a.recap.forEach(function (l) { dl.appendChild(h("dt", { text: l[0] })); dl.appendChild(h("dd", { text: l[1] })); });
+        enfants.push(h("details", { class: "qd-accuse__details", open: "" }, [h("summary", { text: "Récapitulatif de vos réponses" }), dl]));
+      }
+      enfants.push(h("button", { type: "button", class: "fr-btn fr-btn--secondary fr-icon-printer-line fr-btn--icon-left qd-accuse__imprimer", text: "Imprimer ou enregistrer en PDF", onclick: function () { window.print(); } }));
+      return h("div", { class: "fr-callout fr-mb-4w qd-accuse" }, enfants);
+    }
 
     function afficherSucces() {
       var env = config.envoi || {};
@@ -1388,6 +1431,7 @@
         var msg = (config.score.message || "Votre score : {score} sur {max}.").replace(/\{score\}/g, String(scoreEnvoye.score).replace(".", ",")).replace(/\{max\}/g, String(scoreEnvoye.max).replace(".", ","));
         enfants.push(h("div", { class: "fr-callout fr-mb-4w qd-score" }, [h("p", { class: "fr-callout__text", html: formater(msg) })]));
       }
+      if (accuse) { enfants.push(blocAccuse()); }
       if (env.autreReponse) {
         enfants.push(h("button", {
           type: "button", class: "fr-btn fr-btn--secondary", text: "Envoyer une autre réponse",
@@ -1436,7 +1480,10 @@
       boutonSuivant.disabled = true;
       boutonSuivant.textContent = "Envoi en cours…";
       try {
-        await options.envoyer(donnees.champs, donnees.fichiers);
+        var recap = config.depot && config.depot.actif && config.depot.recapitulatif !== false ? construireRecapitulatif() : null;
+        var reponseServeur = await options.envoyer(donnees.champs, donnees.fichiers);
+        if (brouillon) { brouillon.effacer(); }
+        accuse = config.depot && config.depot.actif ? { id: idDepot(reponseServeur), le: new Date(), recap: recap } : null;
         scoreEnvoye = scoreCourant();
         afficherSucces();
       } catch (e) {
@@ -1482,11 +1529,66 @@
     formulaire.addEventListener("input", surChangement);
     formulaire.addEventListener("change", surChangement);
 
+    // Reprise de saisie : la saisie est gardée dans l'onglet (sessionStorage) pour survivre à un rechargement de la page.
+    // Elle disparaît à la fermeture de l'onglet (poste partagé) et après l'envoi. Désactivable (Réglages › Textes).
+    var brouillon = null;
+    if (!options.apercu && !(config.envoi && config.envoi.brouillon === false)) {
+      brouillon = (function () {
+        var cle = "qd-brouillon:" + location.pathname + "|" + (config.majLe || config.titre || "");
+        var minuterie = null;
+        function stock() { try { return window.sessionStorage; } catch (e) { return null; } }
+        function champsSaisis() {
+          return Array.prototype.filter.call(formulaire.querySelectorAll("input, select, textarea"), function (e) {
+            return e.id !== "qd-site" && ["file", "password", "button", "submit", "reset", "hidden"].indexOf(e.type) < 0;
+          });
+        }
+        function cleChamp(e, i) { return e.id || ("n" + i); }
+        function enregistrer() {
+          var st = stock(); if (!st) { return; }
+          var vals = {};
+          champsSaisis().forEach(function (e, i) { vals[cleChamp(e, i)] = (e.type === "checkbox" || e.type === "radio") ? (e.checked ? 1 : 0) : e.value; });
+          try { st.setItem(cle, JSON.stringify({ etape: etapeCourante, vals: vals })); } catch (e) { /* stockage plein ou refusé */ }
+        }
+        function planifier() { clearTimeout(minuterie); minuterie = setTimeout(enregistrer, 300); }
+        formulaire.addEventListener("input", planifier);
+        formulaire.addEventListener("change", planifier);
+        function effacer() { clearTimeout(minuterie); var st = stock(); if (st) { try { st.removeItem(cle); } catch (e) { /* rien */ } } }
+        function restaurer() {
+          var st = stock(), brut = null, d = null;
+          if (!st) { return false; }
+          try { brut = st.getItem(cle); d = brut ? JSON.parse(brut) : null; } catch (e) { d = null; }
+          if (!d || !d.vals) { return false; }
+          var touche = false;
+          champsSaisis().forEach(function (e, i) {
+            var k = cleChamp(e, i);
+            if (!Object.prototype.hasOwnProperty.call(d.vals, k)) { return; }
+            var v = d.vals[k];
+            if (e.type === "checkbox" || e.type === "radio") { if (e.checked !== !!v) { e.checked = !!v; touche = true; } }
+            else if (e.value !== v) { e.value = v; touche = true; }
+            else { return; }
+            e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true }));
+          });
+          if (!touche) { return false; }
+          appliquerVisibilite();
+          if (d.etape && visibilite.etapes[d.etape]) { etapeCourante = d.etape; afficherEtape(false); }
+          return true;
+        }
+        return { effacer: effacer, restaurer: restaurer };
+      })();
+    }
+
     if (!etapes.length) {
       formulaire.hidden = true;
       conteneur.appendChild(h("p", { text: "Ce questionnaire ne contient encore aucune étape." }));
     }
     appliquerVisibilite();
+    if (brouillon && etapes.length && brouillon.restaurer()) {
+      var infoReprise = h("div", { class: "fr-alert fr-alert--info fr-alert--sm fr-mb-3w qd-reprise", role: "status" }, [
+        h("p", { text: "Votre saisie précédente a été retrouvée sur cet appareil. Elle est gardée jusqu'à l'envoi ou la fermeture de l'onglet." }),
+        h("button", { type: "button", class: "fr-btn fr-btn--tertiary fr-btn--sm fr-mt-1w", text: "Effacer et recommencer", onclick: function () { brouillon.effacer(); monter(conteneur, options); } })
+      ]);
+      conteneur.insertBefore(infoReprise, conteneur.firstChild);
+    }
 
     return {
       rafraichir: appliquerVisibilite,
