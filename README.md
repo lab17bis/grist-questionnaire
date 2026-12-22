@@ -111,7 +111,7 @@ Les réglages sont enregistrés en JSON dans la **description de la colonne `Con
 | `exemples/` | Réglages d'exemple, sans aucune donnée |
 | `modele/` | Modèle de document Grist sans données, à importer |
 
-Le DSFR (version 1.15.4) est chargé depuis le CDN jsDelivr.
+Le DSFR (version 1.15.4) est embarqué dans `vendor/dsfr/` : la page ne charge rien depuis un site tiers.
 
 ## Fonctionnement et sécurité
 
@@ -158,7 +158,7 @@ Dans Grist, utilisez l'adresse de la **version stable** : `https://lab17bis.gith
 
 L'adresse sans numéro (`https://lab17bis.github.io/grist-questionnaire/`) suit la version en cours de développement. Elle sert à essayer les nouveautés ; ne l'utilisez pas pour un document en service.
 
-Pour figer une nouvelle version stable après des tests réussis : `sh outils/figer-version.sh 1` (ou `2` pour une version qui change les tables), puis publiez le dépôt.
+Pour publier une nouvelle version stable : essayez d'abord à l'adresse sans numéro, puis lancez `sh outils/publier-version.sh 1` (ou `2` pour une version qui change les tables). Le script contrôle les pages, copie la version, pose une étiquette et publie. En cas de problème, `sh outils/revenir-version.sh <étiquette>` remet la version stable dans un état antérieur.
 
 ## Données partagées avec les autres outils
 

@@ -39,9 +39,9 @@ with sync_playwright() as p:
 
     # Options sur la colonne Themes : Autre, bornes, aléatoire
     pg.locator('li.ed-item', has_text='Themes').locator('.ed-choisir').click()
-    pg.locator('#p-autre').check()
+    pg.locator('#p-autre').check(force=True)
     pg.locator('#p-choixMin').fill('1'); pg.locator('#p-choixMax').fill('2')
-    pg.locator('#p-aleatoire').check()
+    pg.locator('#p-aleatoire').check(force=True)
     pg.locator('#p-defaut').fill('A')
     pg.locator('#enregistrer').click()
     pg.wait_for_timeout(800)

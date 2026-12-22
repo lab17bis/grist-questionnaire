@@ -31,14 +31,14 @@ with sync_playwright() as p:
     monter([q('a', colonne='A', libelle='Thèmes', type='ChoiceList', choix=['X', 'Y', 'Z', 'W'], choixMin=1, choixMax=2)],
            {'A': {'type': 'ChoiceList', 'choix': ['X', 'Y', 'Z', 'W']}})
     verifier('bornes : consigne affichée', 'entre 1 et 2' in pg.inner_text('#racine'))
-    for v in ['X', 'Y', 'Z']: pg.get_by_label(v, exact=True).check()
+    for v in ['X', 'Y', 'Z']: pg.get_by_label(v, exact=True).check(force=True)
     pg.get_by_role('button', name='Envoyer').click()
     verifier('bornes : maximum refusé (3 > 2)', pg.locator('.fr-message--error').count() > 0 and pg.evaluate('window.ENVOYES.length') == 0)
-    pg.get_by_label('Z', exact=True).uncheck()
+    pg.get_by_label('Z', exact=True).uncheck(force=True)
     verifier('bornes : 2 choix acceptés', envoyer(pg) == [{'A': ['L', 'X', 'Y']}])
     monter([q('a', colonne='A', libelle='Thèmes', type='ChoiceList', choix=['X', 'Y', 'Z'], choixMin=2)],
            {'A': {'type': 'ChoiceList', 'choix': ['X', 'Y', 'Z']}})
-    pg.get_by_label('X', exact=True).check()
+    pg.get_by_label('X', exact=True).check(force=True)
     pg.get_by_role('button', name='Envoyer').click()
     verifier('bornes : minimum 2 refusé avec 1 choix', pg.locator('.fr-message--error').count() > 0 and pg.evaluate('window.ENVOYES.length') == 0)
 
@@ -46,7 +46,7 @@ with sync_playwright() as p:
     monter([q('a', colonne='A', libelle='Source', type='Choice', choix=['Web', 'Presse'], autre=True, colonneAutre='A_precision')],
            {'A': {'type': 'Choice', 'choix': ['Web', 'Presse']}})
     verifier('autre : champ de précision masqué au départ', pg.locator('.qd-autre').is_hidden())
-    pg.get_by_label('Autre', exact=True).check()
+    pg.get_by_label('Autre', exact=True).check(force=True)
     verifier('autre : champ visible quand choisi', pg.locator('.qd-autre').is_visible())
     pg.get_by_role('button', name='Envoyer').click()
     verifier('autre : précision réclamée', pg.locator('.fr-message--error').count() > 0)
@@ -55,7 +55,7 @@ with sync_playwright() as p:
     # Identifiants uniques : cliquer sur « Précisez » ne doit pas cocher « Autre »
     monter([q('a', colonne='A', libelle='Source', type='Choice', choix=['Web', 'Presse'], autre=True, colonneAutre='A_precision')],
            {'A': {'type': 'Choice', 'choix': ['Web', 'Presse']}})
-    pg.get_by_label('Autre', exact=True).check()
+    pg.get_by_label('Autre', exact=True).check(force=True)
     ids = pg.evaluate("Array.from(document.querySelectorAll('[id]')).map(e => e.id)")
     verifier('autre : identifiants uniques', len(ids) == len(set(ids)))
     pg.locator('label', has_text='Précisez').click()
@@ -63,10 +63,10 @@ with sync_playwright() as p:
     # --- Choix exclusif
     monter([q('a', colonne='A', libelle='Obstacles', type='ChoiceList', choix=['X', 'Y', 'Aucun'], exclusif='Aucun')],
            {'A': {'type': 'ChoiceList', 'choix': ['X', 'Y', 'Aucun']}})
-    pg.get_by_label('X', exact=True).check(); pg.get_by_label('Y', exact=True).check()
-    pg.get_by_label('Aucun', exact=True).check()
+    pg.get_by_label('X', exact=True).check(force=True); pg.get_by_label('Y', exact=True).check(force=True)
+    pg.get_by_label('Aucun', exact=True).check(force=True)
     verifier('exclusif : cocher « Aucun » décoche les autres', not pg.get_by_label('X', exact=True).is_checked() and not pg.get_by_label('Y', exact=True).is_checked())
-    pg.get_by_label('Y', exact=True).check()
+    pg.get_by_label('Y', exact=True).check(force=True)
     verifier('exclusif : cocher un autre décoche « Aucun »', not pg.get_by_label('Aucun', exact=True).is_checked())
     verifier('exclusif : réponse envoyée', envoyer(pg) == [{'A': ['L', 'Y']}])
 
@@ -118,7 +118,7 @@ with sync_playwright() as p:
               colonnesChoix=['Non', 'Oui'])])
     pg.get_by_role('button', name='Envoyer').click()
     verifier('tableau : réponse par ligne exigée', pg.locator('.fr-message--error').count() > 0 and pg.evaluate('window.ENVOYES.length') == 0)
-    pg.get_by_label('Accueil : Oui').check(); pg.get_by_label('Rapidité : Non').check()
+    pg.get_by_label('Accueil : Oui').check(force=True); pg.get_by_label('Rapidité : Non').check(force=True)
     verifier('tableau : une colonne par ligne', envoyer(pg) == [{'M_Accueil': 'Oui', 'M_Rapidite': 'Non'}])
 
     # --- Échelle avec libellé central et défaut

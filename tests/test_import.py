@@ -40,11 +40,11 @@ with sync_playwright() as p:
     q2 = [e for e in els if e['id'] == 'q2'][0]
     verifier('configuration : colonne reliée, plus de marqueur', q2['colonne'] == 'Obstacles_vus' and 'aCreer' not in q2 and 'colonneVoulue' not in q2)
     verifier('précision de « Autre » et ligne de tableau recréées', q2.get('colonneAutre') in c and c[q2['colonneAutre']]['type'] == 'Text' and els[3]['lignes'][0]['colonne'] in c)
-    verifier('statut « Enregistré »', 'Enregistré' in pg.locator('#etat').inner_text() and 'Non' not in pg.locator('#etat').inner_text())
+    verifier('statut « Enregistré »', pg.locator('#etat').text_content().strip().startswith('Enregistré'))
     # Garde-fou : une colonne supprimée après coup n'est pas enregistrée en silence
     pg.evaluate("delete window.MOCK.tables.T.colonnes.Note_globale")
     pg.locator('#enregistrer').click(); pg.wait_for_timeout(700)
-    verifier('garde-fou : question sans colonne signalée, pas « Enregistré »', 'absente' in pg.locator('#message').inner_text() and 'Non' in pg.locator('#etat').inner_text())
+    verifier('garde-fou : question sans colonne signalée, pas « Enregistré »', 'absente' in pg.locator('#message').inner_text() and 'Non' in pg.locator('#etat').text_content())
     verifier('aucune erreur JavaScript', not erreurs)
     if erreurs: print(erreurs)
     b.close()

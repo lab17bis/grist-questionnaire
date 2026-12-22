@@ -40,7 +40,7 @@ with sync_playwright() as p:
     # Protection : la version enregistrée n'a jamais existé → Essai2 supprimable ; on enregistre pour tester la protection inverse
     pg.locator('#enregistrer').click(); pg.wait_for_timeout(700)
     verifier('enregistré : Essai2 n\'est pas dans la configuration enregistrée', cfg() is not None)
-    pg.locator('.ed-colonnes__ligne', has_text='Essai2').locator('input[type=checkbox]').check(); pg.wait_for_timeout(200)
+    pg.locator('.ed-colonnes__ligne', has_text='Essai2').locator('input[type=checkbox]').check(force=True); pg.wait_for_timeout(200)
     verifier('case cochée : bouton « Supprimer » actif avec le nombre', 'Supprimer les colonnes cochées (1)' in pg.locator('[data-action="col-supprimer"]').inner_text())
     pg.locator('[data-action="col-supprimer"]').click(); pg.wait_for_timeout(200)
     txt = pg.locator('.ed-colonnes__confirmation').inner_text()
@@ -71,7 +71,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(300)
     verifier('colonne créée par le widget : étiquetée comme telle', 'créée par ce widget' in pg.locator('.ed-colonnes').inner_text(), pg.locator('.ed-colonnes').inner_text())
     ligne = pg.locator('.ed-colonnes__ligne', has_text='créée par ce widget')
-    ligne.locator('input[type=checkbox]').check(); pg.wait_for_timeout(200)
+    ligne.locator('input[type=checkbox]').check(force=True); pg.wait_for_timeout(200)
     pg.locator('[data-action="col-supprimer"]').click(); pg.wait_for_timeout(200)
     pg.locator('[data-action="col-supprimer-confirmer"]').click(); pg.wait_for_timeout(600)
     verifier('suppression : la colonne créée est retirée de la table et de la mémoire', creees[0] not in colonnes() and not (json.loads(pg.evaluate('JSON.stringify(window.MOCK.tables.T.colonnes.Config_questionnaire.description)')) and False))

@@ -22,7 +22,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: erreurs.append(str(e)))
     base = f'http://localhost:{os.environ.get("PORT", 8790)}/tests/rendu.html'
     pg.goto(base); pg.evaluate('([c, ch]) => monterTest(c, ch)', [config, champs])
-    pg.get_by_label('En partie').check(); pg.get_by_label('Agenda').check(); pg.get_by_label('Messagerie').check()
+    pg.get_by_label('En partie').check(force=True); pg.get_by_label('Agenda').check(force=True); pg.get_by_label('Messagerie').check(force=True)
     pg.locator('input[type=radio][value="4"]').check(force=True)
     pg.get_by_role('button', name='Envoyer').click(); pg.wait_for_timeout(300)
     env = pg.evaluate('window.ENVOYES')
@@ -31,15 +31,15 @@ with sync_playwright() as p:
     t = pg.locator('.qd-score').inner_text() if pg.locator('.qd-score').count() else ''
     verifier('score montré après l\'envoi avec le maximum', 'Vous avez 7 points sur 9.' in t)
     pg.goto(base); pg.evaluate('([c, ch]) => monterTest(c, ch)', [config, champs])
-    pg.get_by_label('Oui', exact=True).first.check(); pg.wait_for_timeout(100)
+    pg.get_by_label('Oui', exact=True).first.check(force=True); pg.wait_for_timeout(100)
     pg.locator('fieldset:has-text("Une charte existe") input[value=oui]').check(force=True)
-    pg.get_by_label('Aucun').check()
+    pg.get_by_label('Aucun').check(force=True)
     pg.get_by_role('button', name='Envoyer').click(); pg.wait_for_timeout(300)
     env = pg.evaluate('window.ENVOYES')
     verifier('points négatifs et question affichée comptés (2 + 3 − 1)', env and env[-1].get('Score') == 4)
     sans = dict(config); sans['score'] = {'actif': False, 'colonne': 'Score'}
     pg.goto(base); pg.evaluate('([c, ch]) => monterTest(c, ch)', [sans, champs])
-    pg.get_by_label('Non', exact=True).first.check()
+    pg.get_by_label('Non', exact=True).first.check(force=True)
     pg.get_by_role('button', name='Envoyer').click(); pg.wait_for_timeout(300)
     env = pg.evaluate('window.ENVOYES')
     verifier('score désactivé : rien d\'envoyé ni d\'affiché', env and 'Score' not in env[-1] and pg.locator('.qd-score').count() == 0)

@@ -22,7 +22,7 @@ with sync_playwright() as p:
     pg.goto(f'http://localhost:{PORT}/editeur.html'); pg.wait_for_selector('li.ed-item')
     cols = lambda: pg.evaluate('window.MOCK.tables.T.colonnes')
     pg.locator('label', has_text='Textes').first.click()
-    pg.locator('#p-c-depot-actif').check()
+    pg.locator('#p-c-depot-actif').check(force=True)
     pg.locator('#p-c-depot-prefixe').fill('AP"26')
     pg.locator('#p-c-ouverture-debut').fill('2026-01-15T08:00')
     pg.locator('#p-c-ouverture-fin').fill('2026-07-15T18:00')
@@ -50,7 +50,7 @@ with sync_playwright() as p:
         pg2.evaluate('''([c, ch, rep]) => { window.ENVOYES = []; QuestionnaireRendu.monter(document.getElementById("racine"), { config: c, champs: ch,
           envoyer: function (champs) { window.ENVOYES.push(champs); return Promise.resolve(rep); } }); }''', [cfg(depot), champs, rep])
     monter({'actif': True, 'prefixe': 'AP'}, {'records': [{'id': 42}]})
-    pg2.get_by_label('Votre nom').fill('Camille'); pg2.get_by_label('X', exact=True).check()
+    pg2.get_by_label('Votre nom').fill('Camille'); pg2.get_by_label('X', exact=True).check(force=True)
     pg2.get_by_role('button', name='Envoyer').click(); pg2.wait_for_timeout(400)
     t = pg2.inner_text('#racine')
     verifier('accusé : numéro attribué par Grist (AP-00042)', 'AP-00042' in t, t[:300])

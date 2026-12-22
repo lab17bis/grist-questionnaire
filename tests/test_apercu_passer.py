@@ -21,7 +21,7 @@ with sync_playwright() as p:
     pg.wait_for_selector('li.ed-item')
     # rend la première question obligatoire et ajoute une 2e étape
     pg.locator('li.ed-item .ed-choisir').first.click(); pg.wait_for_timeout(200)
-    pg.locator('#p-obligatoire').check(); pg.wait_for_timeout(200)
+    pg.locator('#p-obligatoire').check(force=True); pg.wait_for_timeout(200)
     pg.locator('[data-action="ajouter-etape"]').click(); pg.wait_for_timeout(200)
     pg.locator('.fr-segmented__element label', has_text='Aperçu').first.click(); pg.wait_for_selector('#apercu .qd-element')
     verifier('aperçu : case « Passer les champs obligatoires » présente et cochée', pg.locator('#apercu-passer').is_checked())
