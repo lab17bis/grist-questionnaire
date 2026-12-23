@@ -4,6 +4,7 @@ Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige
 
 ## En essai (adresse sans numéro, pas encore dans v1)
 
+- Tableau plus large que l'écran : il défile aussi au clavier dans Safari.
 - Relire ses réponses avant l'envoi et corriger une étape (réglage, désactivé dans les questionnaires existants).
 - Démonstration sans Grist : `formulaire.html?demo`.
 - Un champ obligatoire vide ou mal rempli est signalé sous le champ, et le curseur s'y place.
