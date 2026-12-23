@@ -2,13 +2,13 @@
 <html lang="fr" data-fr-theme="light" data-theme-defaut="light">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com 'sha256-7CSMfP4lFk7Q8Gvuw0A0XNaNO588vwYA6+8/NoglzEM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src 'self' https:; media-src 'self' https: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com 'sha256-rT/5X1G3zxwdzCflRaP0AMXRyq+WvuLicwGn5FU0Vxw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src 'self' https:; media-src 'self' https: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
   <meta name="robots" content="noindex">
   <title>Questionnaire</title>
   <link rel="stylesheet" href="vendor/dsfr/dsfr.min.css">
   <link rel="stylesheet" href="vendor/dsfr/utility/icons/icons.min.css">
-  <link rel="stylesheet" href="css/commun.css?v=12">
+  <link rel="stylesheet" href="css/commun.css?v=13">
   <link rel="stylesheet" href="css/page.css?v=5">
   <link rel="stylesheet" href="commun/espacement.css?v=5">
   <script src="commun/theme.js?v=1"></script>
@@ -35,9 +35,10 @@
   <div id="pied"></div>
 
   <script src="js/page-dsfr.js?v=5"></script>
-  <script src="js/moteur.js?v=13"></script>
-  <script src="commun/visites.js?v=4" data-auto="false"></script>
-  <script src="js/rendu.js?v=19"></script>
+  <script src="js/moteur.js?v=14"></script>
+  <script src="js/places.js?v=1"></script>
+  <script src="commun/visites.js?v=5" data-auto="false"></script>
+  <script src="js/rendu.js?v=20"></script>
   <script>
   (function () {
     "use strict";
@@ -117,7 +118,8 @@
       config.envoi = Object.assign({}, config.envoi, { messageConfirmation: "Démonstration : votre réponse n'a été ni envoyée ni enregistrée.", brouillon: false });
       if (config.page && /^(|Nom du service)$/.test(config.page.titre || "")) { config.page.titre = "Questionnaire"; config.page.sousTitre = "Démonstration"; }
       appliquerEntete(config);
-      R.monter(zone, { config: config, champs: champs, titrePage: true, envoyer: function () { return Promise.resolve(null); } });
+      R.monter(zone, { config: config, champs: champs, places: config.placesExemple || null, lirePlaces: function () { return Promise.resolve(config.placesExemple || null); }, titrePage: true,
+        envoyer: function () { return Promise.resolve(config.placesExemple ? { records: [{ id: 12 }] } : null); } });
       zone.insertBefore(R.h("div", { class: "fr-alert fr-alert--info fr-alert--sm fr-mb-3w" }, [
         R.h("p", { text: "Démonstration : ce questionnaire est un exemple, rien n'est enregistré." })
       ]), zone.firstChild);
@@ -162,6 +164,13 @@
       if (!config || !config.etapes) { config = configParDefaut(form); }
 
       appliquerEntete(config);
+      // Places limitées : le formulaire publié donne trois nombres par choix, sans ouvrir le document. Relus après l'envoi.
+      var PL = window.PlacesLab, avecPlaces = PL.limitees(config).length > 0 && champs[PL.COL_LIEN];
+      async function lirePlaces() {
+        var f = await lireJson(await fetch(cible.base + "/forms/" + cible.section, { cache: "no-store" })), v = [];
+        Object.keys(f.formFieldsById).forEach(function (k) { if (f.formFieldsById[k].colId === PL.COL_LIEN) { v = f.formFieldsById[k].refValues || []; } });
+        return PL.lire(config, v);
+      }
       document.title = config.titre || form.formTitle || "Questionnaire";
       if (window.VisitesLab && config.visites && config.visites.lien) {
         window.VisitesLab.demarrer({ lien: config.visites.lien, outil: "grist-questionnaire", page: config.titre || form.formTitle || "Questionnaire" });
@@ -170,6 +179,8 @@
       R.monter(zone, {
         config: config,
         champs: champs,
+        places: avecPlaces ? PL.lire(config, champs[PL.COL_LIEN].refValues) : null,
+        lirePlaces: lirePlaces,
         titrePage: true,
         envoyer: async function (valeurs, fichiers) {
           var entetes = { "X-Requested-With": "XMLHttpRequest" };

@@ -2,6 +2,14 @@
 
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
+## Version 2, 2026-12-23
+
+- Version 2 : une nouvelle adresse, `v2/`. La version 1 reste en service, inchangée. Pour changer, remplacez `v1` par `v2` dans l'adresse du widget ; tables et réglages sont repris tels quels.
+- Places limitées par choix : nombre de places restantes affiché, liste d'attente ou choix fermé, confirmation après l'envoi.
+- Grist attribue les places dans l'ordre d'arrivée (colonne calculée `Inscription`) : supprimer une réponse libère sa place.
+- Le document reste fermé au public : les visiteurs reçoivent seulement des nombres.
+- Bandeau de chiffres des statistiques harmonisé dans tous les widgets : même présentation, mêmes repères au téléphone et en thème sombre.
+
 ## 2026-12-23
 
 - Tableau plus large que l'écran : il défile aussi au clavier dans Safari.

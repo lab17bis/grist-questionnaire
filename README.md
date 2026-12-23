@@ -57,12 +57,12 @@ Usages possibles : inscription à un événement, demande d'accompagnement, appe
 
 ## Le brancher en 5 minutes
 
-1. **Ajouter l'éditeur** : dans un document Grist, même vide, ajoutez une page *Personnalisé* sur la table qui recevra les réponses, avec l'adresse `https://lab17bis.github.io/grist-questionnaire/v1/editeur.html`, et accordez l'**accès complet**.
+1. **Ajouter l'éditeur** : dans un document Grist, même vide, ajoutez une page *Personnalisé* sur la table qui recevra les réponses, avec l'adresse `https://lab17bis.github.io/grist-questionnaire/v2/editeur.html`, et accordez l'**accès complet**.
 2. **Démarrer** : l'éditeur prépare un questionnaire à partir des colonnes de la table, ou propose *Partir du questionnaire d'exemple* (inscription à un atelier, avec une condition). Les colonnes nécessaires sont créées pour vous.
 3. **Construire** le questionnaire dans l'éditeur, puis cliquer sur *Enregistrer*.
 4. **Publier le formulaire Grist** de la même table (une seule fois) : bouton *Créer et publier le formulaire Grist* de l'onglet *Publication* (ou à la main dans Grist), puis copier son lien de partage (*Partager › Copier le lien* ; Grist ne le donne pas aux widgets).
 5. **Diffuser** : dans l'onglet *Publication* de l'éditeur, collez ce lien et cliquez sur *Vérifier et connecter*. L'éditeur donne le lien DSFR à diffuser :
-   `https://lab17bis.github.io/grist-questionnaire/v1/formulaire.html?grist=<lien du formulaire publié>`
+   `https://lab17bis.github.io/grist-questionnaire/v2/formulaire.html?grist=<lien du formulaire publié>`
 
 Ne diffusez pas le lien du formulaire Grist natif : il ignore la logique conditionnelle.
 
@@ -128,6 +128,17 @@ Personne qui répond ──> page DSFR (ce dépôt, GitHub Pages)
 - Une question liée à une autre table (référence) rend la liste de cette table lisible.
 - La logique conditionnelle et les champs obligatoires s'appliquent **dans le navigateur**. Ils guident la saisie, sans contrôle côté serveur. La protection contre les envois automatisés se limite à un champ piège.
 
+## Places limitées
+
+Pour une inscription (atelier, créneau, session), une question à choix unique peut avoir un nombre de places par choix : *Limiter le nombre de places*, dans les propriétés de la question.
+
+- **Ce que voit la personne** : « 4 places restantes », « Plus que 1 place », « Complet : liste d'attente (3 personnes) ». Selon votre réglage, un choix complet accepte une liste d'attente ou n'est plus proposé.
+- **Qui décide** : Grist, dans l'ordre d'arrivée des réponses. La colonne calculée `Inscription` dit *Confirmée* ou *En attente* pour chaque réponse. Après l'envoi, la page dit laquelle des deux. Supprimer une réponse libère sa place : la première personne en attente passe *Confirmée*. Prévenez-la : le widget n'envoie pas de courriel.
+- **Ce qui est créé** à l'enregistrement : la table `Places` (table des réponses, colonne, choix, nombre de places) et, dans la table des réponses, `Inscription` et `Places_dispo` (technique).
+- **Confidentialité** : le document n'a pas besoin d'être public. Le formulaire publié transmet trois nombres par choix, sans nom ni intitulé.
+
+Le nombre de places se change dans l'éditeur ou dans la table `Places`, qui fait foi. Renommer la colonne de la question dans Grist demande d'enregistrer de nouveau le questionnaire.
+
 ## Statistiques de visite
 
 L'onglet *Statistiques* de l'éditeur compte les affichages des pages du document : pages publiques et vues dans Grist. Il donne le nombre de visites par jour (ou par mois), les heures les plus fréquentées, le détail par page, et permet de filtrer par page et par type d'affichage.
@@ -154,7 +165,11 @@ L'onglet *Statistiques* de l'éditeur compte les affichages des pages du documen
 
 ## Version stable et version en cours
 
-Dans Grist, utilisez l'adresse de la **version stable** : `https://lab17bis.github.io/grist-questionnaire/v1/`. Elle ne change que pour corriger un défaut, sans toucher aux tables ni aux réglages. Une évolution qui les modifie paraît sous une nouvelle adresse (`v2/`) : les documents déjà en service restent sur `v1/` tant que vous ne changez pas l'adresse du widget.
+Dans Grist, utilisez l'adresse de la **version stable** : `https://lab17bis.github.io/grist-questionnaire/v2/`. Elle ne change que pour corriger un défaut, sans toucher aux tables ni aux réglages. Une évolution qui les modifie paraît sous une nouvelle adresse (`v3/`) : les documents déjà en service gardent leur version tant que vous ne changez pas l'adresse du widget.
+
+### Passer de la version 1 à la version 2
+
+Dans le panneau de la vue Grist (*Widget personnalisé › URL*), remplacez `v1` par `v2` dans l'adresse. Les tables et les réglages sont les mêmes : rien n'est à recopier. La version 2 n'ajoute une table ou une colonne qu'à votre demande. Pour revenir en arrière, remettez `v1` : ce que la version 2 a ajouté est gardé, et ignoré. L'adresse `v1/` et les liens publics déjà diffusés restent en service ; les nouveautés vont dans `v2/`.
 
 L'adresse sans numéro (`https://lab17bis.github.io/grist-questionnaire/`) suit la version en cours de développement. Elle sert à essayer les nouveautés ; ne l'utilisez pas pour un document en service.
 

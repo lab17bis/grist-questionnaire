@@ -556,6 +556,9 @@
         if (el.genre === "question" && el.contrainteDate === "bornes" && el.dateMin && el.dateMax && el.dateMin > el.dateMax) {
           ajouter(nom + " : la date de début dépasse la date de fin.");
         }
+        if (el.genre === "question" && el.placesActif && !el.liee && !Object.keys(el.places || {}).length) {
+          ajouter(nom + " : les places sont limitées, mais aucun choix n'a de nombre de places.");
+        }
         if (el.genre === "question" && el.liee && !vues[el.liee.question]) {
           ajouter(nom + " : la liste dépend d'une question absente ou placée après. Déplacez la question.");
         }

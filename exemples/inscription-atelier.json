@@ -68,7 +68,13 @@
             "Atelier A",
             "Atelier B",
             "Autre"
-          ]
+          ],
+          "placesActif": true,
+          "places": {
+            "Atelier A": 12,
+            "Atelier B": 8
+          },
+          "quandComplet": "attente"
         },
         {
           "id": "q4",
@@ -104,5 +110,19 @@
         }
       ]
     }
-  ]
+  ],
+  "placesExemple": {
+    "q3": {
+      "Atelier A": {
+        "restantes": 4,
+        "attente": 0,
+        "limite": 0
+      },
+      "Atelier B": {
+        "restantes": 0,
+        "attente": 3,
+        "limite": 8
+      }
+    }
+  }
 }
