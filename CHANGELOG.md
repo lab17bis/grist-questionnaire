@@ -4,6 +4,9 @@ Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige
 
 ## En essai (adresse sans numéro, pas encore dans v1)
 
+- Éditeur : dupliquer une question, un tableau, un texte ou un média ; la copie d'une question a sa propre colonne.
+- Pied de page : liens obligatoires (mentions légales, données personnelles, cookies) et déclaration d'accessibilité à renseigner dans « En-tête et pied » ; la déclaration suit le modèle officiel et s'affiche depuis la mention du pied de page. L'onglet Publication signale ce qui manque pour une page publique.
+- Volets dépliants : présentation de l'accordéon du DSFR.
 - Éditeur : la barre et ses rubriques suivent le DSFR (navigation principale, puis onglets posés sur le panneau) ; « Enregistrer » est centré dans sa ligne ; sur un écran étroit, la navigation passe dessous et défile.
 - Tableau de choix : sur ordinateur, les pastilles sont centrées sous leur colonne ; sur téléphone, chaque ligne devient une question avec ses réponses en dessous.
 
