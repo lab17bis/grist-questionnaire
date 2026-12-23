@@ -2,7 +2,7 @@
 
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
-## En essai (adresse sans numéro, pas encore dans v1)
+## 2026-12-23
 
 - Tableau plus large que l'écran : il défile aussi au clavier dans Safari.
 - Relire ses réponses avant l'envoi et corriger une étape (réglage, désactivé dans les questionnaires existants).
