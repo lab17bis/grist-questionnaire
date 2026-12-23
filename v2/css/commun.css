@@ -1,0 +1,279 @@
+/* Compléments au DSFR, communs à la page publique et à l'éditeur. */
+
+.qd-obligatoire {
+  color: var(--text-default-error);
+}
+
+/* Champ piège anti-robots : invisible et hors du parcours clavier. */
+.qd-piege {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.qd-element[hidden],
+.qd-etape[hidden],
+.qd-actions li[hidden],
+.qd-indice-etapes[hidden] {
+  display: none !important;
+}
+
+.qd-element + .qd-element {
+  margin-top: 1.5rem;
+}
+
+.qd-etape-description {
+  margin-bottom: 1.5rem;
+}
+
+.qd-intertitre {
+  margin-top: 1rem;
+  margin-bottom: 0;
+}
+
+.qd-actions {
+  margin-top: 2.5rem;
+}
+
+.qd-mentions-donnees {
+  margin-top: 2rem;
+  color: var(--text-mention-grey);
+}
+
+.qd-alerte:focus {
+  outline: none;
+}
+
+.qd-apercu-donnees {
+  white-space: pre-wrap;
+  font-size: 0.8rem;
+  margin: 0.5rem 0 0;
+}
+
+.qd-titre-etape-unique {
+  margin-bottom: 1.5rem;
+}
+
+.qd-intro p:last-child {
+  margin-bottom: 1rem;
+}
+
+/* Choix « Autre » : champ de précision sous la liste. */
+.qd-autre {
+  margin-top: 0.75rem;
+}
+
+.qd-autre[hidden] {
+  display: none !important;
+}
+
+/* Classement par ordre : liste numérotée, déplaçable à la souris ou avec les boutons. */
+.qd-classement {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+}
+
+.qd-classement__item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.25rem 0.5rem 0.25rem 1rem;
+  margin-bottom: 0.5rem;
+  background: var(--background-default-grey);
+  box-shadow: inset 0 0 0 1px var(--border-default-grey);
+  cursor: grab;
+}
+
+.qd-classement__item.qd-glisse {
+  opacity: 0.5;
+  box-shadow: inset 0 0 0 2px var(--border-active-blue-france);
+}
+
+.qd-rang {
+  min-width: 1.5rem;
+  font-weight: 700;
+  color: var(--text-action-high-blue-france);
+}
+
+.qd-classement__texte {
+  flex: 1 1 auto;
+}
+
+.qd-classement__boutons {
+  display: flex;
+  flex: none;
+  gap: 0.25rem;
+}
+
+.qd-classement__aide {
+  margin-bottom: 0.75rem;
+}
+
+/* Tableau de choix (matrice) : défilement horizontal sur petit écran. */
+.qd-matrice-cadre {
+  overflow-x: auto;
+}
+
+.qd-matrice {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.qd-matrice th,
+.qd-matrice td {
+  padding: 0.5rem 0.75rem;
+  text-align: center;
+  box-shadow: inset 0 -1px 0 0 var(--border-default-grey);
+}
+
+.qd-matrice tbody th[scope="row"] {
+  text-align: left;
+  font-weight: 400;
+  min-width: 10rem;
+}
+
+.qd-matrice thead th {
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+
+/* La pastille est centrée sous l'intitulé de sa colonne. */
+.qd-matrice .qd-matrice__radio {
+  display: block;
+  box-sizing: content-box;
+  width: 1.5rem;
+  padding-left: 0.5rem; /* la pastille occupe la gauche du cadre : on la ramène au centre */
+  margin: 0 auto;
+}
+
+.qd-matrice__radio .fr-label {
+  padding-left: 0;
+  min-height: 1.5rem;
+}
+
+.qd-matrice thead th {
+  vertical-align: bottom;
+}
+
+/* Le choix n'est écrit à côté de la pastille que sur téléphone ; ailleurs, il reste lu par les lecteurs d'écran. */
+@media (min-width: 36.01em) {
+  .qd-matrice__choix {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Téléphone : chaque ligne devient une question, ses réponses se lisent en dessous. */
+@media (max-width: 36em) {
+  .qd-matrice,
+  .qd-matrice tbody,
+  .qd-matrice tr,
+  .qd-matrice th,
+  .qd-matrice td {
+    display: block;
+    width: 100%;
+    text-align: left;
+    box-shadow: none;
+  }
+
+  .qd-matrice thead {
+    display: none;
+  }
+
+  .qd-matrice tbody th[scope="row"] {
+    min-width: 0;
+    padding: 1rem 0 0.25rem;
+    font-weight: 700;
+  }
+
+  .qd-matrice td {
+    padding: 0.25rem 0;
+  }
+
+  .qd-matrice .qd-matrice__radio {
+    width: auto;
+    margin: 0;
+    padding: 0;
+  }
+
+  .qd-matrice .qd-matrice__radio .fr-label {
+    padding: 0.125rem 0 0.125rem 1.75rem;
+    width: 100%;
+  }
+}
+
+/* Médias intégrés. */
+.qd-media audio,
+.qd-media video,
+.qd-media .qd-pdf {
+  width: 100%;
+  max-width: 100%;
+}
+
+.qd-pdf {
+  height: 32rem;
+  border: 1px solid var(--border-default-grey);
+  margin-bottom: 0.75rem;
+}
+
+.qd-media__legende {
+  margin-bottom: 0.5rem;
+}
+
+.qd-transcription {
+  margin-top: 0.75rem;
+}
+
+/* Réponse préremplie par l'adresse, masquée par réglage */
+.qd-prerempli-masque { display: none !important; }
+.qd-prerempli-note { margin-top: .25rem; }
+
+/* Bloc répétable : une fiche par répétition, boutons d'ajout et de retrait dessous. */
+.qd-repetable { margin-bottom: 2rem; }
+.qd-repetable__item { margin: 0 0 1rem; padding: 1rem 1.5rem; border: 1px solid var(--border-default-grey, #ddd); border-left: 4px solid var(--border-action-high-blue-france, #000091); }
+.qd-repetable__compteur { margin: .5rem 0; }
+.qd-repetable__actions { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
+
+/* Recherche de lieux : liste de suggestions sous le champ. */
+.qd-lieux-groupe { position: relative; }
+.qd-lieux { position: absolute; z-index: 10; left: 0; right: 0; margin: 0; padding: 0; list-style: none; background: var(--background-overlap-grey, #fff);
+  border: 1px solid var(--border-default-grey, #ddd); box-shadow: 0 4px 8px rgba(0,0,0,.15); max-height: 16rem; overflow-y: auto; }
+.qd-lieux__option { padding: .5rem 1rem; cursor: pointer; }
+.qd-lieux__option:hover, .qd-lieux__option[aria-selected="true"] { background: var(--background-alt-blue-france, #f5f5fe); }
+
+/* Accusé de réception : à l'écran sous la confirmation, seul sur la page à l'impression. */
+.qd-accuse__recap { margin: 0; }
+.qd-accuse__recap dt { font-weight: 700; margin-top: .75rem; }
+.qd-accuse__recap dd { margin: 0; }
+.qd-accuse__imprimer { margin-top: 1rem; }
+@media print {
+  body * { visibility: hidden; }
+  .qd-accuse, .qd-accuse * { visibility: visible; }
+  .qd-accuse { position: absolute; left: 0; top: 0; width: 100%; margin: 0; }
+  .qd-accuse__imprimer { display: none; }
+  .qd-accuse__details > summary { list-style: none; }
+}
+
+/* Relecture avant l'envoi : une ligne par réponse, « Modifier » en face du titre de l'étape. */
+.qd-relire__etape { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-top: 1.5rem; padding-bottom: .5rem; border-bottom: 1px solid var(--border-default-grey); }
+.qd-relire__etape h3 { margin: 0; }
+.qd-relire__liste { margin: 0 0 1rem; padding: 0; }
+.qd-relire .qd-relire__liste dt, .qd-relire .qd-relire__liste dd { padding: 0; }
+.qd-relire__liste > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; padding: .5rem 1rem; }
+.qd-relire__liste dt { color: var(--text-mention-grey); }
+.qd-relire__liste dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.qd-relire__vide { color: var(--text-mention-grey); font-style: italic; }
+@media (max-width: 36em) { .qd-relire__liste > div { grid-template-columns: 1fr; gap: 0; padding: .5rem 0; } }
+
+/* Places limitées : pastille sous le choix. */
+.qd-places {
+  display: block;
+  margin-top: .25rem;
+}

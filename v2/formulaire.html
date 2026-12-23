@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="fr" data-fr-theme="light" data-theme-defaut="light">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com 'sha256-rT/5X1G3zxwdzCflRaP0AMXRyq+WvuLicwGn5FU0Vxw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src 'self' https:; media-src 'self' https: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <meta name="robots" content="noindex">
+  <title>Questionnaire</title>
+  <link rel="stylesheet" href="vendor/dsfr/dsfr.min.css">
+  <link rel="stylesheet" href="vendor/dsfr/utility/icons/icons.min.css">
+  <link rel="stylesheet" href="css/commun.css?v=13">
+  <link rel="stylesheet" href="css/page.css?v=5">
+  <link rel="stylesheet" href="commun/espacement.css?v=5">
+  <script src="commun/theme.js?v=1"></script>
+</head>
+<body>
+  <div class="fr-skiplinks" id="liens-evitement">
+    <nav class="fr-container" role="navigation" aria-label="Accès rapide">
+      <ul class="fr-skiplinks__list">
+        <li><a class="fr-link" href="#contenu">Contenu</a></li>
+      </ul>
+    </nav>
+  </div>
+
+  <div id="entete"></div>
+
+  <main id="contenu" class="fr-container fr-my-6w" tabindex="-1">
+    <div class="fr-grid-row fr-grid-row--center">
+      <div class="fr-col-12 fr-col-md-10 fr-col-lg-8" id="questionnaire">
+        <p id="chargement">Chargement du questionnaire…</p>
+      </div>
+    </div>
+  </main>
+
+  <div id="pied"></div>
+
+  <script src="js/page-dsfr.js?v=5"></script>
+  <script src="js/moteur.js?v=14"></script>
+  <script src="js/places.js?v=1"></script>
+  <script src="commun/visites.js?v=5" data-auto="false"></script>
+  <script src="js/rendu.js?v=20"></script>
+  <script>
+  (function () {
+    "use strict";
+    var M = window.QuestionnaireMoteur;
+    var R = window.QuestionnaireRendu;
+    var zone = document.getElementById("questionnaire");
+    var params = new URLSearchParams(location.search);
+    var integre = params.get("integre") === "1";
+
+    function erreur(titre, texte) {
+      zone.innerHTML = "";
+      zone.appendChild(R.h("div", { class: "fr-alert fr-alert--error", role: "alert" }, [
+        R.h("h1", { class: "fr-alert__title", text: titre }),
+        R.h("p", { text: texte })
+      ]));
+      document.title = titre;
+    }
+
+    function appliquerEntete(config) {
+      if (integre) { return; }
+      var page = config.page;
+      if (!page) {
+        // Anciennes configurations (réglage « entete »).
+        var e = config.entete || {};
+        page = { marque: e.marque !== undefined ? e.marque : "République\nfrançaise", titre: e.service || "", sousTitre: e.sousTitre || "",
+          pied: { texte: e.piedDePage || "", accessibilite: "non conforme" } };
+      }
+      window.PageDSFR.appliquer(page, {
+        entete: document.getElementById("entete"),
+        pied: document.getElementById("pied"),
+        accueil: location.pathname + location.search,
+        contexte: { titre: config.titre || "" }
+      });
+    }
+
+    // Configuration par défaut si l'éditeur n'a pas encore été utilisé :
+    // on reprend les questions du formulaire Grist, dans leur ordre.
+    function configParDefaut(form) {
+      var ordre = [];
+      (function parcourir(n) {
+        if (!n) { return; }
+        if (n.type === "Field" && n.leaf) { ordre.push(n.leaf); }
+        (n.children || []).forEach(parcourir);
+      })(JSON.parse(form.formLayoutSpec || "{}"));
+      var elements = ordre.map(function (idChamp) { return form.formFieldsById[idChamp]; })
+        .filter(function (f) { return f && !f.options.formIsHidden && f.colId !== M.NOM_COLONNE_CONFIG; })
+        .map(function (f) {
+          return {
+            id: "q" + f.colId, genre: "question", colonne: f.colId, libelle: f.question,
+            aide: f.description || "", obligatoire: !!f.options.formRequired,
+            affichage: f.options.formTextFormat === "multiline" ? "long" :
+              (f.options.formSelectFormat === "radio" ? "radio" : (f.type === "Choice" ? "liste" : undefined))
+          };
+        });
+      return { version: 1, titre: form.formTitle, etapes: [{ id: "e1", titre: "", elements: elements }] };
+    }
+
+    async function lireJson(reponse) {
+      var texte = await reponse.text();
+      var json = null;
+      try { json = JSON.parse(texte); } catch (e) { /* réponse non JSON */ }
+      if (!reponse.ok) {
+        var msg = json && (json.error || json.details && json.details.userError) || ("Erreur " + reponse.status);
+        throw new Error(msg);
+      }
+      return json;
+    }
+
+    // Démonstration (formulaire.html?demo) : un exemple fourni avec le widget, sans document Grist. Rien n'est envoyé.
+    async function demonstration() {
+      var config = await lireJson(await fetch("exemples/" + (params.get("demo") === "complet" ? "questionnaire-demo-complet" : "inscription-atelier") + ".json"));
+      var champs = {};
+      M.elementsOrdonnes(config).forEach(function (o) {
+        var e = o.element;
+        if (e.genre === "question") { champs[e.colonne] = { type: e.type, choix: e.choix || [], refValues: [] }; }
+      });
+      config.envoi = Object.assign({}, config.envoi, { messageConfirmation: "Démonstration : votre réponse n'a été ni envoyée ni enregistrée.", brouillon: false });
+      if (config.page && /^(|Nom du service)$/.test(config.page.titre || "")) { config.page.titre = "Questionnaire"; config.page.sousTitre = "Démonstration"; }
+      appliquerEntete(config);
+      R.monter(zone, { config: config, champs: champs, places: config.placesExemple || null, lirePlaces: function () { return Promise.resolve(config.placesExemple || null); }, titrePage: true,
+        envoyer: function () { return Promise.resolve(config.placesExemple ? { records: [{ id: 12 }] } : null); } });
+      zone.insertBefore(R.h("div", { class: "fr-alert fr-alert--info fr-alert--sm fr-mb-3w" }, [
+        R.h("p", { text: "Démonstration : ce questionnaire est un exemple, rien n'est enregistré." })
+      ]), zone.firstChild);
+    }
+
+    async function demarrer() {
+      if (params.get("demo") !== null) {
+        try { await demonstration(); } catch (e) { erreur("Démonstration indisponible", "L'exemple n'a pas pu être lu. (" + e.message + ")"); }
+        return;
+      }
+      var lien = params.get("grist");
+      var cible = lien && M.analyserLienGrist(lien);
+      if (!cible) {
+        erreur("Lien incomplet", "Ce lien ne désigne aucun questionnaire. Demandez le lien complet à la personne qui vous l'a transmis.");
+        return;
+      }
+
+      var form;
+      try {
+        form = await lireJson(await fetch(cible.base + "/forms/" + cible.section));
+      } catch (e) {
+        erreur("Questionnaire indisponible", "Ce questionnaire n'est pas ou plus publié. (" + e.message + ")");
+        return;
+      }
+
+      var champs = {};
+      var config = null;
+      var configIllisible = false;
+      Object.keys(form.formFieldsById).forEach(function (k) {
+        var f = form.formFieldsById[k];
+        if (f.colId === M.NOM_COLONNE_CONFIG) {
+          try { config = JSON.parse(f.description || "null"); } catch (e) { config = null; configIllisible = !!(f.description || "").trim(); }
+          return;
+        }
+        champs[f.colId] = {
+          type: f.type,
+          choix: f.options && f.options.choices || [],
+          refValues: f.refValues || []
+        };
+      });
+      if (config && !config.etapes) { configIllisible = true; }
+      if (!config || !config.etapes) { config = configParDefaut(form); }
+
+      appliquerEntete(config);
+      // Places limitées : le formulaire publié donne trois nombres par choix, sans ouvrir le document. Relus après l'envoi.
+      var PL = window.PlacesLab, avecPlaces = PL.limitees(config).length > 0 && champs[PL.COL_LIEN];
+      async function lirePlaces() {
+        var f = await lireJson(await fetch(cible.base + "/forms/" + cible.section, { cache: "no-store" })), v = [];
+        Object.keys(f.formFieldsById).forEach(function (k) { if (f.formFieldsById[k].colId === PL.COL_LIEN) { v = f.formFieldsById[k].refValues || []; } });
+        return PL.lire(config, v);
+      }
+      document.title = config.titre || form.formTitle || "Questionnaire";
+      if (window.VisitesLab && config.visites && config.visites.lien) {
+        window.VisitesLab.demarrer({ lien: config.visites.lien, outil: "grist-questionnaire", page: config.titre || form.formTitle || "Questionnaire" });
+      }
+
+      R.monter(zone, {
+        config: config,
+        champs: champs,
+        places: avecPlaces ? PL.lire(config, champs[PL.COL_LIEN].refValues) : null,
+        lirePlaces: lirePlaces,
+        titrePage: true,
+        envoyer: async function (valeurs, fichiers) {
+          var entetes = { "X-Requested-With": "XMLHttpRequest" };
+          var colonnes = Object.keys(fichiers);
+          for (var i = 0; i < colonnes.length; i++) {
+            var donnees = new FormData();
+            fichiers[colonnes[i]].forEach(function (f) { donnees.append("upload", f, f.name); });
+            var ids = await lireJson(await fetch(cible.base + "/attachments", {
+              method: "POST", headers: entetes, body: donnees
+            }));
+            valeurs[colonnes[i]] = ["L"].concat(ids);
+          }
+          return lireJson(await fetch(cible.base + "/tables/" + encodeURIComponent(form.formTableId) + "/records", {
+            method: "POST",
+            headers: Object.assign({ "Content-Type": "application/json" }, entetes),
+            body: JSON.stringify({ records: [{ fields: valeurs }] })
+          }));
+        }
+      });
+      if (configIllisible) {
+        if (window.console) { console.warn("grist-questionnaire : la configuration du questionnaire est illisible (JSON invalide ou sans étapes), formulaire simplifié affiché."); }
+        zone.insertBefore(R.h("div", { class: "fr-alert fr-alert--warning fr-mb-3w", role: "alert" }, [
+          R.h("h2", { class: "fr-alert__title", text: "Questionnaire simplifié" }),
+          R.h("p", { text: "La configuration de ce questionnaire n'a pas pu être lue : il s'affiche sans étapes ni conditions. Prévenez la personne qui vous a transmis ce lien avant de répondre." })
+        ]), zone.firstChild);
+      }
+    }
+
+    demarrer();
+  })();
+  </script>
+  <script src="commun/instances.js?v=1"></script>
+</body>
+</html>
