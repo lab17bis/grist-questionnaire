@@ -140,14 +140,73 @@
   font-size: 0.875rem;
 }
 
-.qd-matrice__radio {
-  display: flex;
-  justify-content: center;
+/* La pastille est centrée sous l'intitulé de sa colonne. */
+.qd-matrice .qd-matrice__radio {
+  display: block;
+  box-sizing: content-box;
+  width: 1.5rem;
+  padding-left: 0.5rem; /* la pastille occupe la gauche du cadre : on la ramène au centre */
+  margin: 0 auto;
 }
 
 .qd-matrice__radio .fr-label {
   padding-left: 0;
   min-height: 1.5rem;
+}
+
+.qd-matrice thead th {
+  vertical-align: bottom;
+}
+
+/* Le choix n'est écrit à côté de la pastille que sur téléphone ; ailleurs, il reste lu par les lecteurs d'écran. */
+@media (min-width: 36.01em) {
+  .qd-matrice__choix {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Téléphone : chaque ligne devient une question, ses réponses se lisent en dessous. */
+@media (max-width: 36em) {
+  .qd-matrice,
+  .qd-matrice tbody,
+  .qd-matrice tr,
+  .qd-matrice th,
+  .qd-matrice td {
+    display: block;
+    width: 100%;
+    text-align: left;
+    box-shadow: none;
+  }
+
+  .qd-matrice thead {
+    display: none;
+  }
+
+  .qd-matrice tbody th[scope="row"] {
+    min-width: 0;
+    padding: 1rem 0 0.25rem;
+    font-weight: 700;
+  }
+
+  .qd-matrice td {
+    padding: 0.25rem 0;
+  }
+
+  .qd-matrice .qd-matrice__radio {
+    width: auto;
+    margin: 0;
+    padding: 0;
+  }
+
+  .qd-matrice .qd-matrice__radio .fr-label {
+    padding: 0.125rem 0 0.125rem 1.75rem;
+    width: 100%;
+  }
 }
 
 /* Médias intégrés. */

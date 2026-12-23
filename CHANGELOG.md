@@ -2,6 +2,9 @@
 
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
+## En essai (adresse sans numéro, pas encore dans v1)
+- Tableau de choix : sur ordinateur, les pastilles sont centrées sous leur colonne ; sur téléphone, chaque ligne devient une question avec ses réponses en dessous.
+
 ## 2026-12-22 (corrections issues de l'audit)
 - Téléphone : les sous-rubriques des réglages s'affichent sous les onglets, et non plus au-dessus ; plus de débordement en largeur.
 - Pages publiques : un bandeau prévient quand le document affiché est hébergé sur un serveur qui n'est pas reconnu comme un serveur de l'administration (`commun/instances.js`). Rien n'est bloqué. Copie hébergée ailleurs : ajoutez votre serveur à la liste.

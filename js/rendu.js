@@ -216,7 +216,7 @@
         var rid = id + "-" + i + "-" + j;
         return h("td", {}, [h("div", { class: "fr-radio-group fr-radio-group--sm qd-matrice__radio" }, [
           h("input", { type: "radio", id: rid, name: id + "-" + i, value: c }),
-          h("label", { class: "fr-label", for: rid }, [h("span", { class: "fr-sr-only", text: l.libelle + " : " + c })])
+          h("label", { class: "fr-label", for: rid }, [h("span", { class: "fr-sr-only", text: l.libelle + " : " }), h("span", { class: "qd-matrice__choix", text: c })])
         ])]);
       })));
     });
