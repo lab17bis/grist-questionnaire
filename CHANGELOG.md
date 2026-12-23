@@ -2,9 +2,9 @@
 
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
-## Version 2, 2026-12-23
+## 2026-12-24
 
-- Version 2 : une nouvelle adresse, `v2/`. La version 1 reste en service, inchangée. Pour changer, remplacez `v1` par `v2` dans l'adresse du widget ; tables et réglages sont repris tels quels.
+- Prêt pour une future version : quand le dépôt en annonce une, les propriétaires du document peuvent changer de version depuis l'éditeur, sans rien recopier. Rien ne s'affiche pour l'instant.
 - Places limitées par choix : nombre de places restantes affiché, liste d'attente ou choix fermé, confirmation après l'envoi.
 - Grist attribue les places dans l'ordre d'arrivée (colonne calculée `Inscription`) : supprimer une réponse libère sa place.
 - Le document reste fermé au public : les visiteurs reçoivent seulement des nombres.
