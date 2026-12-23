@@ -13,6 +13,7 @@
   },
   "envoi": {
     "bouton": "Envoyer",
+    "relire": true,
     "titreConfirmation": "Votre inscription a bien été envoyée",
     "messageConfirmation": "Merci.",
     "autreReponse": false

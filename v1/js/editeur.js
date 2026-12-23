@@ -484,6 +484,7 @@
           "<span class=\"ed-item__meta\">" + badges + "</span></button>" +
           htmlBoutonIcone("monter-element", "fr-icon-arrow-up-line", "Monter", "data-id=\"" + el.id + "\"") +
           htmlBoutonIcone("descendre-element", "fr-icon-arrow-down-line", "Descendre", "data-id=\"" + el.id + "\"") +
+          htmlBoutonIcone("dupliquer-element", "fr-icon-add-line icone-dupliquer", "Dupliquer", "data-id=\"" + el.id + "\"") +
           htmlBoutonIcone("supprimer-element", "fr-icon-delete-line", "Retirer du questionnaire", "data-id=\"" + el.id + "\"") +
           htmlAlertesElement(el.id) + "</li>";
       });
@@ -1193,6 +1194,7 @@
           "<span class=\"ed-bloc__numero\" title=\"Position dans l'étape\">" + (k + 1) + "</span>" +
           htmlBoutonIcone("monter-element", "fr-icon-arrow-up-line", "Monter", "data-id=\"" + el.id + "\"") +
           htmlBoutonIcone("descendre-element", "fr-icon-arrow-down-line", "Descendre", "data-id=\"" + el.id + "\"") +
+          htmlBoutonIcone("dupliquer-element", "fr-icon-add-line icone-dupliquer", "Dupliquer", "data-id=\"" + el.id + "\"") +
           htmlDeplacerApres(el) +
           "<span class=\"ed-bloc__supprimer\">" + htmlBoutonIcone("supprimer-element", "fr-icon-delete-line", "Retirer du questionnaire", "data-id=\"" + el.id + "\"") + "</span>" +
           "</div></li>";
@@ -1426,6 +1428,7 @@
     html += champTexte("c.envoi.titreConfirmation", "Titre du message de confirmation", c.envoi.titreConfirmation || "");
     html += champTexte("c.envoi.messageConfirmation", "Message de confirmation", c.envoi.messageConfirmation || "", { multiligne: true });
     html += champCase("c.envoi.brouillon", "Garder la saisie en cas de rechargement de la page", c.envoi.brouillon !== false, "La saisie reste dans l'onglet de la personne (jusqu'à l'envoi ou la fermeture de l'onglet), sur son appareil uniquement.");
+    html += champCase("c.envoi.relire", "Faire relire les réponses avant l'envoi", !!c.envoi.relire, "Ajoute une dernière étape « Vérifier et envoyer », avec un lien pour corriger chaque étape. À partir de deux étapes" + (c.etapes.length < 2 ? " : ce questionnaire n'en a qu'une." : "."));
     html += champCase("c.envoi.autreReponse", "Proposer d'envoyer une autre réponse", !!c.envoi.autreReponse);
     html += champCase("c.envoi.indiceEtapes", "Prévenir quand des étapes sont masquées par leurs conditions", c.envoi.indiceEtapes !== false, "Affiche « Les étapes qui ne correspondent pas à vos réponses ne sont pas affichées. » au-dessus du bouton d'envoi, quand la dernière étape visible n'est pas la dernière du questionnaire.");
     c.score = c.score || {};
@@ -1576,6 +1579,7 @@
     html += "</div>";
     $("#vue").innerHTML = html;
     if (lien) { signalerChampsAbsents(); }
+    if (window.PageEditeur.placerAlerte) { window.PageEditeur.placerAlerte($("#vue"), migrerPage(E.config), function () { E.vue = "page"; afficher(); }); }
   }
 
   // Crée (ou complète) le formulaire Grist publié sur la table du questionnaire : champs du questionnaire, partage public.
@@ -1966,6 +1970,32 @@
     return true;
   }
 
+  // Copie d'un élément, placée juste après l'original. Une question copiée aura sa propre colonne, créée à l'enregistrement :
+  // deux questions n'écrivent jamais dans la même colonne. Les conditions sont reprises ; celles des autres éléments continuent
+  // de viser l'original.
+  function dupliquerElement(id) {
+    var etape = etapeDeLElement(id), el = M.trouverElement(E.config, id);
+    if (!etape || !el) { return false; }
+    var c = JSON.parse(JSON.stringify(el));
+    c.id = M.nouvelId({ question: "q", matrice: "m", repetable: "r", media: "i" }[c.genre] || "t");
+    if (c.libelle) { c.libelle += " (copie)"; }
+    if (c.genre === "question") {
+      var col = el.colonne ? colonne(el.colonne) : null, type = (el.aCreer && el.aCreer.type) || el.type || (col && col.type) || "Text";
+      if (!c.choix && el.colonne && /^Choice/.test(type) && col) { try { c.choix = (JSON.parse(col.widgetOptions || "{}").choices || []).slice(); } catch (e) { /* liste vide */ } }
+      c.colonne = null; c.type = type; c.aCreer = { type: type };
+      delete c.colonneVoulue; delete c.colonneAutre; delete c.remplit;
+    } else if (c.genre === "matrice") {
+      (c.lignes || []).forEach(function (l) { l.id = M.nouvelId("l"); l.colonne = null; });
+    } else if (c.genre === "repetable") {
+      (c.champs || []).forEach(function (x) { x.id = M.nouvelId("c"); });
+      c.colonnes = {};
+    }
+    etape.elements.splice(etape.elements.indexOf(el) + 1, 0, c);
+    E.selection = { type: "element", id: c.id };
+    message("info", c.genre === "question" || c.genre === "matrice" || c.genre === "repetable" ? "Copie ajoutée sous l'original. Ses réponses iront dans une nouvelle colonne, créée à l'enregistrement." : "Copie ajoutée sous l'original.");
+    return true;
+  }
+
   function deplacerElement(id, sens) {
     var etape = etapeDeLElement(id);
     var el = M.trouverElement(E.config, id);
@@ -2155,6 +2185,7 @@
         break;
       case "monter-element": deplacerElement(id, -1); break;
       case "descendre-element": deplacerElement(id, 1); break;
+      case "dupliquer-element": if (!dupliquerElement(id)) { return; } break;
       case "supprimer-element":
         var e = etapeDeLElement(id);
         e.elements = e.elements.filter(function (x) { return x.id !== id; });

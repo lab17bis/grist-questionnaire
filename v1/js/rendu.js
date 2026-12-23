@@ -216,7 +216,7 @@
         var rid = id + "-" + i + "-" + j;
         return h("td", {}, [h("div", { class: "fr-radio-group fr-radio-group--sm qd-matrice__radio" }, [
           h("input", { type: "radio", id: rid, name: id + "-" + i, value: c }),
-          h("label", { class: "fr-label", for: rid }, [h("span", { class: "fr-sr-only", text: l.libelle + " : " + c })])
+          h("label", { class: "fr-label", for: rid }, [h("span", { class: "fr-sr-only", text: l.libelle + " : " }), h("span", { class: "qd-matrice__choix", text: c })])
         ])]);
       })));
     });
@@ -1188,6 +1188,13 @@
       sections[etape.id] = section;
       formulaire.appendChild(section);
     });
+    // Relecture avant l'envoi (Réglages › Textes, à partir de deux étapes) : une dernière étape ajoutée au parcours.
+    var RELIRE = "__relire", retourRelire = false;
+    var avecRelecture = !!(config.envoi && config.envoi.relire) && etapes.length > 1;
+    if (avecRelecture) {
+      sections[RELIRE] = h("section", { class: "qd-etape qd-relire", "data-etape": RELIRE, hidden: true });
+      formulaire.appendChild(sections[RELIRE]);
+    }
 
     var boutonPrecedent = h("button", { type: "button", class: "fr-btn fr-btn--secondary", text: "Précédent" });
     var boutonSuivant = h("button", { type: "submit", class: "fr-btn", text: "Suivant" });
@@ -1225,7 +1232,52 @@
     var visibilite = { etapes: {}, elements: {} };
 
     function etapesVisibles() {
-      return etapes.filter(function (e) { return visibilite.etapes[e.id]; });
+      var l = etapes.filter(function (e) { return visibilite.etapes[e.id]; });
+      return avecRelecture && l.length ? l.concat([{ id: RELIRE, titre: "Vérifier et envoyer" }]) : l;
+    }
+
+    // Réponse en clair, telle que la personne l'a choisie (libellés, dates, noms des fichiers).
+    function texteReponse(q) {
+      if (q.famille === "matrice") {
+        var rep = q.lireLignes(), lg = (q.element.lignes || []).map(function (l, i) { var c = rep[M.cleLigne(l, i)]; return c ? l.libelle + " : " + c : ""; }).filter(Boolean);
+        return lg.join("\n");
+      }
+      if (q.famille === "fichier") { return (q.lire() || []).map(function (x) { return x.name; }).join(", "); }
+      var v = q.lirePourCondition();
+      if (v === null || v === undefined || v === "") { return ""; }
+      if (typeof v === "boolean") { return v ? "Oui" : "Non"; }
+      if (q.famille === "date") {
+        var brut = String(q.lire() || ""), d = new Date(brut.length > 10 ? brut : brut + "T12:00:00");
+        return isNaN(d) ? brut : d.toLocaleString("fr-FR", brut.length > 10 ? { dateStyle: "long", timeStyle: "short" } : { dateStyle: "long" });
+      }
+      var t = Array.isArray(v) ? v.map(String).join(", ") : typeof v === "number" ? v.toLocaleString("fr-FR") : String(v);
+      var autre = q.autreChoisi && q.autreChoisi() && q.lireAutre();
+      return autre ? t + " (" + autre + ")" : t;
+    }
+    function construireRelecture() {
+      var z = sections[RELIRE];
+      z.innerHTML = "";
+      z.appendChild(h("p", { text: "Relisez vos réponses avant de les envoyer." }));
+      etapesVisibles().forEach(function (e, i) {
+        if (e.id === RELIRE) { return; }
+        var dl = h("dl", { class: "qd-relire__liste" }), nom = e.titre || "Étape " + (i + 1);
+        var ajouter = function (q, prefixe) {
+          if (q.noeud && q.noeud.classList.contains("qd-prerempli-masque")) { return; }
+          var t = texteReponse(q);
+          dl.appendChild(h("div", {}, [h("dt", { text: (prefixe || "") + (q.element.libelle || q.element.colonne || "Question") }), h("dd", { class: t ? null : "qd-relire__vide", text: t || "Non renseigné" })]));
+        };
+        questionsDeLEtape(e.id).forEach(function (q) {
+          if (q.famille !== "repetable") { ajouter(q); return; }
+          var parBloc = (q.element.champs || []).length || 1, n = q.nombre();
+          q.sousQuestions().forEach(function (sq, k) { ajouter(sq, n > 1 ? (q.element.libelle || "Bloc") + " " + (Math.floor(k / parBloc) + 1) + ", " : ""); });
+        });
+        if (!dl.children.length) { return; }
+        z.appendChild(h("div", { class: "qd-relire__etape" }, [
+          h("h3", { class: "fr-h6", text: nom }),
+          h("button", { type: "button", class: "fr-link", "aria-label": "Modifier : " + nom, text: "Modifier", onclick: function () { zoneAlerte.innerHTML = ""; retourRelire = true; etapeCourante = e.id; afficherEtape(true); } })
+        ]));
+        z.appendChild(dl);
+      });
     }
 
     function appliquerVisibilite() {
@@ -1237,13 +1289,14 @@
         if (vis) { n.removeAttribute("hidden"); } else { n.setAttribute("hidden", ""); }
       });
       var visibles = etapesVisibles();
-      if (!etapeCourante || !visibilite.etapes[etapeCourante]) {
+      if (!etapeCourante || (etapeCourante !== RELIRE && !visibilite.etapes[etapeCourante])) {
         etapeCourante = visibles.length ? visibles[0].id : null;
       }
       afficherEtape(false);
     }
 
     function afficherEtape(deplacerFocus) {
+      if (etapeCourante === RELIRE) { construireRelecture(); retourRelire = false; }
       var visibles = etapesVisibles();
       var index = visibles.findIndex(function (e) { return e.id === etapeCourante; });
       Object.keys(sections).forEach(function (id) {
@@ -1281,13 +1334,14 @@
       if (intro) { intro.hidden = index > 0; }
       boutonPrecedent.parentNode.hidden = index <= 0;
       var derniere = index === total - 1;
-      boutonSuivant.textContent = derniere ? (config.envoi && config.envoi.bouton || "Envoyer") : "Suivant";
+      boutonSuivant.textContent = derniere ? (config.envoi && config.envoi.bouton || "Envoyer") : retourRelire ? "Revenir à la vérification" : "Suivant";
 
       // Indice : à la dernière étape visible, signaler que d'autres étapes existent mais sont masquées
       // par leurs conditions (réglable : config.envoi.indiceEtapes = false pour le retirer).
       var masqueesApres = false;
       if (derniere && etape && !(config.envoi && config.envoi.indiceEtapes === false)) {
         var posCourante = etapes.findIndex(function (e) { return e.id === etape.id; });
+        if (etape.id === RELIRE) { posCourante = etapes.length; }
         masqueesApres = etapes.some(function (e, i) { return i > posCourante && !visibilite.etapes[e.id]; });
       }
       if (masqueesApres) { indiceEtapes.removeAttribute("hidden"); } else { indiceEtapes.setAttribute("hidden", ""); }
@@ -1501,6 +1555,11 @@
       var index = visibles.findIndex(function (e) { return e.id === etapeCourante; });
       if (index < visibles.length - 1) {
         etapeCourante = visibles[index + 1].id;
+        if (retourRelire) {
+          // Une correction peut avoir fait apparaître une question obligatoire plus loin : on y conduit, sinon retour à la vérification.
+          var incomplete = visibles.filter(function (e) { return e.id !== RELIRE && questionsDeLEtape(e.id).some(function (q) { return valider(q, !!(options.apercu && options.passerObligatoires)); }); })[0];
+          if (incomplete) { etapeCourante = incomplete.id; } else { etapeCourante = RELIRE; }
+        }
         afficherEtape(true);
       } else {
         envoyer();
@@ -1511,6 +1570,7 @@
       var visibles = etapesVisibles();
       var index = visibles.findIndex(function (e) { return e.id === etapeCourante; });
       if (index > 0) {
+        retourRelire = false;
         zoneAlerte.innerHTML = "";
         etapeCourante = visibles[index - 1].id;
         afficherEtape(true);
@@ -1570,7 +1630,7 @@
           });
           if (!touche) { return false; }
           appliquerVisibilite();
-          if (d.etape && visibilite.etapes[d.etape]) { etapeCourante = d.etape; afficherEtape(false); }
+          if (d.etape && (visibilite.etapes[d.etape] || (avecRelecture && d.etape === RELIRE))) { etapeCourante = d.etape; afficherEtape(false); }
           return true;
         }
         return { effacer: effacer, restaurer: restaurer };
