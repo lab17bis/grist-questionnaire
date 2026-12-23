@@ -170,11 +170,11 @@ with sync_playwright() as p:
     verifier('logique : mêmes cellules (3 champs étiquetés) pour chaque règle, quel que soit le type', formes and all(f == (3, 3) for f in formes), formes)
 
     # Aperçu inchangé : aucun intitulé modifiable
-    pg.locator('.cl-barre .cl-onglets label', has_text='Aperçu').click(); pg.wait_for_timeout(800)
+    pg.locator('.cl-onglets button', has_text='Aperçu').click(); pg.wait_for_timeout(800)
     verifier('Aperçu : non modifiable', pg.locator('[data-libelle-inline]').count() == 0 and pg.locator('#apercu').count() == 1)
     # Retour aux questions : le mode Construction est gardé, même après rechargement
-    pg.locator('.cl-barre .cl-onglets label', has_text='Réglages').click(); pg.wait_for_timeout(300)
-    if pg.locator('.cl-sous label', has_text='Questions').count(): pg.locator('.cl-sous label', has_text='Questions').click(); pg.wait_for_timeout(300)
+    pg.locator('.cl-onglets button', has_text='Réglages').click(); pg.wait_for_timeout(300)
+    if pg.locator('.cl-sous button', has_text='Questions').count(): pg.locator('.cl-sous button', has_text='Questions').click(); pg.wait_for_timeout(300)
     verifier('retour : mode Construction gardé', pg.locator('.ed-bloc').count() >= 1)
     pg.locator('#enregistrer').click(); pg.wait_for_timeout(500)
     pg.reload(); pg.wait_for_selector('#structure'); pg.wait_for_timeout(800)

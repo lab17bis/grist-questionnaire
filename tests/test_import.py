@@ -26,7 +26,7 @@ with sync_playwright() as p:
     pg.goto(f'http://localhost:{os.environ.get("PORT", 8790)}/editeur.html')
     pg.wait_for_selector('li.ed-item')
     cols = lambda: pg.evaluate('window.MOCK.tables.T.colonnes')
-    pg.locator('.fr-segmented__element label', has_text='Export et import').first.click()
+    pg.locator('.cl-sous button', has_text='Export et import').first.click()
     pg.locator('#config-json').fill(json.dumps(conf))
     pg.locator('[data-action="importer"]').click()
     msg = pg.locator('#message').inner_text()

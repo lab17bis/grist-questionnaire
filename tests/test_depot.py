@@ -21,7 +21,7 @@ with sync_playwright() as p:
     pg.add_init_script('window.MOCK = window.MOCK || ' + json.dumps(mock) + ';')
     pg.goto(f'http://localhost:{PORT}/editeur.html'); pg.wait_for_selector('li.ed-item')
     cols = lambda: pg.evaluate('window.MOCK.tables.T.colonnes')
-    pg.locator('label', has_text='Textes').first.click()
+    pg.locator('.cl-sous button', has_text='Textes').first.click()
     pg.locator('#p-c-depot-actif').check(force=True)
     pg.locator('#p-c-depot-prefixe').fill('AP"26')
     pg.locator('#p-c-ouverture-debut').fill('2026-01-15T08:00')

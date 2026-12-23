@@ -3,6 +3,8 @@
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
 ## En essai (adresse sans numéro, pas encore dans v1)
+
+- Éditeur : la barre et ses rubriques suivent le DSFR (navigation principale, puis onglets posés sur le panneau) ; « Enregistrer » est centré dans sa ligne ; sur un écran étroit, la navigation passe dessous et défile.
 - Tableau de choix : sur ordinateur, les pastilles sont centrées sous leur colonne ; sur téléphone, chaque ligne devient une question avec ses réponses en dessous.
 
 ## 2026-12-22 (corrections issues de l'audit)

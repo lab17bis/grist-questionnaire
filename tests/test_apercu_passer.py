@@ -23,7 +23,7 @@ with sync_playwright() as p:
     pg.locator('li.ed-item .ed-choisir').first.click(); pg.wait_for_timeout(200)
     pg.locator('#p-obligatoire').check(force=True); pg.wait_for_timeout(200)
     pg.locator('[data-action="ajouter-etape"]').click(); pg.wait_for_timeout(200)
-    pg.locator('.fr-segmented__element label', has_text='Aperçu').first.click(); pg.wait_for_selector('#apercu .qd-element')
+    pg.locator('.cl-onglets button', has_text='Aperçu').click(); pg.wait_for_selector('#apercu .qd-element')
     verifier('aperçu : case « Passer les champs obligatoires » présente et cochée', pg.locator('#apercu-passer').is_checked())
     pg.locator('#apercu button[type=submit]').first.click(); pg.wait_for_timeout(300)
     verifier('aperçu : on passe à l\'étape suivante sans rien renseigner', pg.locator('#apercu .fr-message--error').count() == 0 and pg.locator('#apercu .fr-fieldset--error, #apercu .fr-input-group--error').count() == 0)
