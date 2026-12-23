@@ -758,7 +758,7 @@ body {
 }
 
 /* Colonnes de la table qui ne sont pas des questions : à attribuer ou à supprimer */
-#vue .ed-colonnes { margin: 0 0 1rem; border: 1px solid var(--border-default-grey, #ddd); border-radius: 4px; background: #fff; }
+#vue .ed-colonnes { margin: 0 0 1rem; border: 1px solid var(--border-default-grey, #ddd); border-radius: 4px; background: var(--background-default-grey, #fff); }
 #vue .ed-colonnes > summary { cursor: pointer; padding: .6rem .9rem; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; font-weight: 700; }
 #vue .ed-colonnes__creees { font-weight: 400; color: var(--text-mention-grey, #666); }
 #vue .ed-colonnes__corps { padding: 0 .9rem .9rem; }

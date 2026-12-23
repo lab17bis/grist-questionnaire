@@ -4,6 +4,11 @@ Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige
 
 ## En essai (adresse sans numéro, pas encore dans v1)
 
+- Relire ses réponses avant l'envoi et corriger une étape (réglage, désactivé dans les questionnaires existants).
+- Démonstration sans Grist : `formulaire.html?demo`.
+- Un champ obligatoire vide ou mal rempli est signalé sous le champ, et le curseur s'y place.
+- Clavier et lecteurs d'écran : à chaque changement d'écran, le titre reçoit le focus ; il est repris dans le titre de l'onglet du navigateur. Seuls les messages courts sont annoncés, pas la page entière.
+- Thème clair, sombre ou automatique : un seul choix dans le pied de page, commun à tous les widgets.
 - Éditeur : dupliquer une question, un tableau, un texte ou un média ; la copie d'une question a sa propre colonne.
 - Pied de page : liens obligatoires (mentions légales, données personnelles, cookies) et déclaration d'accessibilité à renseigner dans « En-tête et pied » ; la déclaration suit le modèle officiel et s'affiche depuis la mention du pied de page. L'onglet Publication signale ce qui manque pour une page publique.
 - Volets dépliants : présentation de l'accordéon du DSFR.

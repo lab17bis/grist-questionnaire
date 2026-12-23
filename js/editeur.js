@@ -1428,6 +1428,7 @@
     html += champTexte("c.envoi.titreConfirmation", "Titre du message de confirmation", c.envoi.titreConfirmation || "");
     html += champTexte("c.envoi.messageConfirmation", "Message de confirmation", c.envoi.messageConfirmation || "", { multiligne: true });
     html += champCase("c.envoi.brouillon", "Garder la saisie en cas de rechargement de la page", c.envoi.brouillon !== false, "La saisie reste dans l'onglet de la personne (jusqu'à l'envoi ou la fermeture de l'onglet), sur son appareil uniquement.");
+    html += champCase("c.envoi.relire", "Faire relire les réponses avant l'envoi", !!c.envoi.relire, "Ajoute une dernière étape « Vérifier et envoyer », avec un lien pour corriger chaque étape. À partir de deux étapes" + (c.etapes.length < 2 ? " : ce questionnaire n'en a qu'une." : "."));
     html += champCase("c.envoi.autreReponse", "Proposer d'envoyer une autre réponse", !!c.envoi.autreReponse);
     html += champCase("c.envoi.indiceEtapes", "Prévenir quand des étapes sont masquées par leurs conditions", c.envoi.indiceEtapes !== false, "Affiche « Les étapes qui ne correspondent pas à vos réponses ne sont pas affichées. » au-dessus du bouton d'envoi, quand la dernière étape visible n'est pas la dernière du questionnaire.");
     c.score = c.score || {};
