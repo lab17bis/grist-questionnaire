@@ -574,6 +574,9 @@
     var bornes = ((fam === "choix_multiple" || fam === "ref_multiple") && affichage !== "classement") ? bornesChoix(el) : null;
     if (el.aleatoire) { choix = M.melanger(choix); refValues = M.melanger(refValues); }
     var champAutre = null;
+    // Places limitées (js/places.js) : { choix: { restantes, attente } }, seulement pour une question à un seul choix.
+    var PL = global.PlacesLab, places = PL && options.places && options.places[el.id] && Object.keys(options.places[el.id]).length ? options.places[el.id] : null;
+    function etatPlaces(c) { return places ? PL.etiquette(el, places[c]) : null; }
 
     function libelle(tag, attrs) {
       var enfants = [el.libelle || el.colonne];
@@ -584,6 +587,7 @@
         enfants.push(" (facultatif)");
       }
       var aide = [el.aide, affichage === "format" && el.formatIndication, fam === "date" && M.joursAutorises(el).length && ("Jours possibles : " + M.joursAutorises(el).map(function (j) { return M.NOMS_JOURS[j]; }).join(", ") + "."), bornes && texteBornes(bornes)].filter(Boolean).join(" ");
+      if (places) { aide = (aide ? aide + " " : "") + PL.phrase(el); }
       if (aide) { enfants.push(h("span", { class: "fr-hint-text", text: aide })); }
       return h(tag, attrs, enfants);
     }
@@ -761,7 +765,7 @@
       var select = h("select", { class: "fr-select", id: id, name: id },
         [h("option", { value: "", selected: true, text: "Sélectionner une option" })]
           .concat(fam === "choix" ?
-            choix.concat(avecAutre ? [LIB_AUTRE] : []).map(function (c) { return h("option", { value: c, text: c }); }) :
+            choix.concat(avecAutre ? [LIB_AUTRE] : []).map(function (c) { var e = etatPlaces(c); return h("option", { value: c, text: c + (e ? " (" + e.texte.charAt(0).toLowerCase() + e.texte.slice(1).replace(" (", ", ").replace(")", "") + ")" : ""), disabled: places && PL.ferme(el, places[c]) ? "" : null }); }) :
             refValues.map(function (r) { return h("option", { value: String(r[0]), text: String(r[1]) }); })));
       if (obligatoire) { select.setAttribute("aria-required", "true"); }
       if (fam === "choix" && el.defaut) { select.value = String(el.defaut); if (select.value !== String(el.defaut)) { select.value = ""; } }
@@ -802,12 +806,19 @@
 
     else if (fam === "choix" || fam === "ref") {
       var items = fam === "choix" ?
-        choix.map(function (c, i) { return radio(id, c, c, i); }) :
+        choix.map(function (c, i) {
+          var r = radio(id, c, c, i), e = etatPlaces(c);
+          if (e) {
+            r.querySelector("label").appendChild(h("span", { class: "qd-places" }, [h("span", { class: "fr-badge fr-badge--sm fr-badge--no-icon" + (e.type ? " fr-badge--" + e.type : ""), text: e.texte })]));
+            if (PL.ferme(el, places[c])) { r.querySelector("input").disabled = true; }
+          }
+          return r;
+        }) :
         refValues.map(function (r, i) { return radio(id, String(r[0]), String(r[1]), i); });
       if (avecAutre) { items.push(radio(id, LIB_AUTRE, LIB_AUTRE, "autre")); }
       noeud = fieldset(items, false);
       if (fam === "choix" && el.defaut) {
-        Array.prototype.forEach.call(noeud.querySelectorAll("input"), function (i) { if (i.value === String(el.defaut)) { i.checked = true; } });
+        Array.prototype.forEach.call(noeud.querySelectorAll("input"), function (i) { if (i.value === String(el.defaut) && !i.disabled) { i.checked = true; } });
       }
       if (fam === "ref" && el.defaut) {
         Array.prototype.forEach.call(noeud.querySelectorAll("input"), function (i) {
@@ -1091,7 +1102,7 @@
     options = options || {};
     if (el.genre === "question") {
       var champ = (champs || {})[el.colonne] || { type: el.type, choix: el.choix };
-      var q = construireQuestion(el, champ, { mentionObligatoire: options.mentionObligatoire });
+      var q = construireQuestion(el, champ, { mentionObligatoire: options.mentionObligatoire, places: options.places });
       q.typeGrist = champ.type || el.type;
       return { noeud: q.noeud, question: q };
     }
@@ -1180,7 +1191,7 @@
       var section = h("section", { class: "qd-etape", "data-etape": etape.id, hidden: true });
       if (etape.description) { section.appendChild(h("div", { class: "qd-etape-description", html: formater(etape.description) })); }
       (etape.elements || []).forEach(function (el) {
-        var r = construireElement(el, champs, { mentionObligatoire: mention, apercu: !!options.apercu });
+        var r = construireElement(el, champs, { mentionObligatoire: mention, apercu: !!options.apercu, places: options.places });
         if (!r) { return; }
         if (r.question) { questions[el.id] = r.question; }
         section.appendChild(r.noeud);
@@ -1428,6 +1439,26 @@
     }
     var scoreEnvoye = null;
     var accuse = null;
+    // Places limitées : ce que Grist a décidé pour cette réponse, lu juste après l'envoi.
+    var inscriptions = [];
+    async function lireInscriptions(rep) {
+      var PL = global.PlacesLab;
+      if (!PL || !options.places) { return []; }
+      var choisis = PL.limitees(config).filter(function (el) { return questions[el.id] && visibilite.elements[el.id] && options.places[el.id]; })
+        .map(function (el) { return { el: el, choix: questions[el.id].lire() }; }).filter(function (x) { return x.choix && options.places[x.el.id][x.choix]; });
+      if (!choisis.length) { return []; }
+      var etat = null;
+      try { etat = options.lirePlaces ? await options.lirePlaces() : null; } catch (e) { etat = null; }
+      if (etat) { options.places = etat; }
+      return choisis.map(function (x) { return { question: x.el.libelle || "Votre choix", choix: x.choix, confirmee: etat ? global.PlacesLab.confirmee((etat[x.el.id] || {})[x.choix], idDepot(rep)) : null }; });
+    }
+    function blocInscriptions() {
+      return inscriptions.map(function (i) {
+        var t = i.confirmee === true ? ["success", "Votre place est confirmée", "Votre choix : "] : i.confirmee === false ? ["info", "Vous êtes en liste d'attente", "Ce choix est complet : "] : ["info", "Votre inscription est enregistrée", "Votre choix : "];
+        return h("div", { class: "fr-alert fr-alert--" + t[0] + " fr-mb-4w qd-inscription" }, [h("h2", { class: "fr-alert__title", text: t[1] }),
+          h("p", { text: t[2] + i.choix + "." + (i.confirmee === false ? " Si une place se libère, elle revient à la première personne de la liste." : i.confirmee === null ? " L'organisateur vous dira si une place vous est attribuée." : "") })]);
+      });
+    }
 
     // Numéro de ligne rendu par Grist à la création : il sert de numéro de dépôt (même formule que la colonne Depot_numero).
     function idDepot(rep) {
@@ -1485,6 +1516,7 @@
         var msg = (config.score.message || "Votre score : {score} sur {max}.").replace(/\{score\}/g, String(scoreEnvoye.score).replace(".", ",")).replace(/\{max\}/g, String(scoreEnvoye.max).replace(".", ","));
         enfants.push(h("div", { class: "fr-callout fr-mb-4w qd-score" }, [h("p", { class: "fr-callout__text", html: formater(msg) })]));
       }
+      blocInscriptions().forEach(function (n) { enfants.push(n); });
       if (accuse) { enfants.push(blocAccuse()); }
       if (env.autreReponse) {
         enfants.push(h("button", {
@@ -1539,6 +1571,7 @@
         if (brouillon) { brouillon.effacer(); }
         accuse = config.depot && config.depot.actif ? { id: idDepot(reponseServeur), le: new Date(), recap: recap } : null;
         scoreEnvoye = scoreCourant();
+        inscriptions = await lireInscriptions(reponseServeur);
         afficherSucces();
       } catch (e) {
         envoiEnCours = false;

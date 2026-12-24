@@ -2,6 +2,14 @@
 
 Les fichiers publiés ne sont jamais retirés : chaque version ajoute ou corrige, sans casser l'existant.
 
+## 2026-12-24
+
+- Prêt pour une future version : quand le dépôt en annonce une, les propriétaires du document peuvent changer de version depuis l'éditeur, sans rien recopier. Rien ne s'affiche pour l'instant.
+- Places limitées par choix : nombre de places restantes affiché, liste d'attente ou choix fermé, confirmation après l'envoi.
+- Grist attribue les places dans l'ordre d'arrivée (colonne calculée `Inscription`) : supprimer une réponse libère sa place.
+- Le document reste fermé au public : les visiteurs reçoivent seulement des nombres.
+- Bandeau de chiffres des statistiques harmonisé dans tous les widgets : même présentation, mêmes repères au téléphone et en thème sombre.
+
 ## 2026-12-23
 
 - Tableau plus large que l'écran : il défile aussi au clavier dans Safari.

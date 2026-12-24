@@ -271,3 +271,9 @@
 .qd-relire__liste dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 .qd-relire__vide { color: var(--text-mention-grey); font-style: italic; }
 @media (max-width: 36em) { .qd-relire__liste > div { grid-template-columns: 1fr; gap: 0; padding: .5rem 0; } }
+
+/* Places limitées : pastille sous le choix. */
+.qd-places {
+  display: block;
+  margin-top: .25rem;
+}

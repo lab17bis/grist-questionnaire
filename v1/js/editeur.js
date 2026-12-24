@@ -213,6 +213,7 @@
       }
     });
     if (config.score && config.score.colonne) { u[config.score.colonne] = true; }
+    if (window.PlacesLab.limitees(config).length) { u[window.PlacesLab.COL_LIEN] = true; }
     return u;
   }
   function colonnesUtilisees() { return colonnesUtiliseesDe(E.config); }
@@ -264,6 +265,7 @@
     M.elementsOrdonnes(E.config).forEach(function (o) {
       var el = o.element;
       if (el.genre === "question" && el.colonneAutre) { u[el.colonneAutre] = true; }
+      if (el.placesActif) { u[window.PlacesLab.COL_LIEN] = true; }
       if (el.genre === "question") { Object.keys(el.remplit || {}).forEach(function (k) { if (el.remplit[k]) { u[el.remplit[k]] = true; } }); }
       if (el.genre === "matrice") { (el.lignes || []).forEach(function (l) { if (l.colonne) { u[l.colonne] = true; } }); }
       if (el.genre === "repetable") {
@@ -330,7 +332,8 @@
 
   // Colonnes techniques du suivi des dépôts : remplies par Grist, jamais proposées comme questions.
   var COLONNES_DEPOT = { numero: "Depot_numero", recu: "Recu_le", periode: "Dans_periode" };
-  function colonneDepot(colId) { return colId === COLONNES_DEPOT.numero || colId === COLONNES_DEPOT.recu || colId === COLONNES_DEPOT.periode; }
+  // De même pour les places limitées (js/places.js).
+  function colonneDepot(colId) { return colId === window.PlacesLab.COL_LIEN || colId === window.PlacesLab.COL_STATUT || colId === COLONNES_DEPOT.numero || colId === COLONNES_DEPOT.recu || colId === COLONNES_DEPOT.periode; }
 
   // Date saisie (datetime-local, lue comme heure de Paris) en secondes depuis 1970.
   function epochParis(texte) {
@@ -369,6 +372,7 @@
     E.config = enregistree && enregistree.etapes ? enregistree : configParDefaut();
     E.selection = null;
     E.choixModifies = {};
+    await chargerPlaces();
     marquerModifie(!enregistree);
     if (!enregistree) {
       message("info", "Aucune configuration enregistrée : un questionnaire a été préparé à partir des colonnes de la table « " +
@@ -377,6 +381,14 @@
     }
     afficher();
   }
+
+  // Places limitées : nombres et inscriptions connus de Grist (la table Places fait foi).
+  async function chargerPlaces() {
+    E.places = {};
+    if (!window.PlacesLab.limitees(E.config).length) { return; }
+    try { E.places = await window.PlacesLab.charger(grist.docApi, E.tableId); window.PlacesLab.reprendre(E.config, E.places); } catch (e) { E.places = {}; }
+  }
+  function placesPourRendu() { return window.PlacesLab.simuler(E.config, E.places); }
 
   /* ---------- Démarrage avec l'exemple ---------- */
 
@@ -406,6 +418,9 @@
     });
     if (actions.length) { await grist.docApi.applyUserActions(actions); }
     await chargerMeta();
+    // Les places limitées de l'exemple servent à la démonstration : elles créeraient une table, à activer si on le souhaite.
+    delete ex.placesExemple;
+    ex.etapes.forEach(function (et) { et.elements.forEach(function (el) { delete el.placesActif; delete el.places; delete el.quandComplet; }); });
     E.config = ex;
     creeesExemple.forEach(noterColonneCreee);
     E.selection = null;
@@ -840,6 +855,7 @@
           aide: "Un choix par ligne. À l'enregistrement, la liste de choix de la colonne Grist est mise à jour."
         });
       }
+      if (fam === "choix" && !obj.liee) { html += htmlPlaces(obj); }
       var affiche = obj.affichage || M.affichageParDefaut(fam, type);
       if ((fam === "choix_multiple" || fam === "ref_multiple") && affiche !== "classement") {
         avance(champTexte("choixMin", "Nombre minimal de choix (facultatif)", obj.choixMin || "", { type: "number", aide: "Par exemple 1." }), rempli(obj.choixMin));
@@ -900,6 +916,21 @@
     }
     html += htmlCondition(obj);
     return html;
+  }
+
+  // Places limitées : un nombre par choix, et ce qui se passe quand c'est complet.
+  function htmlPlaces(obj) {
+    var h = champCase("placesActif", "Limiter le nombre de places", !!obj.placesActif, "Pour une inscription : chaque choix a un nombre de places, attribuées dans l'ordre d'arrivée des réponses.");
+    if (!obj.placesActif) { return h; }
+    var connus = (E.places || {})[obj.colonne] || {};
+    h += "<fieldset class=\"fr-fieldset ed-places\"><legend class=\"fr-fieldset__legend fr-fieldset__legend--regular\">Places par choix<span class=\"fr-hint-text\">Laissez vide pour un choix sans limite.</span></legend>" +
+      choixAffiches(obj).map(function (c, k) {
+        var n = window.PlacesLab.nombre((obj.places || {})[c]), i = connus[c] ? connus[c].inscrits : 0;
+        return "<div class=\"fr-fieldset__element ed-places__ligne\"><label class=\"fr-label\" for=\"p-place-" + k + "\">" + esc(c) + (i ? "<span class=\"fr-hint-text\">" + i + (i > 1 ? " inscrits" : " inscrit") + (n !== null && i > n ? ", dont " + (i - n) + " en attente" : "") + "</span>" : "") + "</label>" +
+          "<input class=\"fr-input\" type=\"number\" min=\"0\" step=\"1\" inputmode=\"numeric\" id=\"p-place-" + k + "\" data-prop=\"place:" + k + "\" value=\"" + (n === null ? "" : n) + "\"></div>";
+      }).join("") + "</fieldset>";
+    h += champSelect("quandComplet", "Quand un choix est complet", obj.quandComplet || "attente", [["attente", "Accepter en liste d'attente"], ["ferme", "Ne plus le proposer"]]);
+    return h + "<p class=\"fr-text--sm\">À l'enregistrement, le widget crée la table <code>Places</code> et, dans vos réponses, la colonne calculée <code>Inscription</code> : confirmée ou en attente. Supprimer une réponse libère sa place. Les visiteurs voient seulement des nombres.</p>";
   }
 
   // Deux façons de construire les questions : la Liste (vue condensée : type, obligatoire, conditions)
@@ -1219,7 +1250,7 @@
       var el = M.trouverElement(E.config, zone.getAttribute("data-rendu"));
       if (!el) { return; }
       var r = null;
-      try { r = R.element(el, champs, { mentionObligatoire: mention, apercu: true }); } catch (e) { r = null; }
+      try { r = R.element(el, champs, { mentionObligatoire: mention, apercu: true, places: placesPourRendu() }); } catch (e) { r = null; }
       if (!r || !r.noeud) {
         zone.innerHTML = "<p class=\"fr-text--sm ed-bloc__vide\">" + esc(libelleElement(el)) + "</p>";
         return;
@@ -1286,6 +1317,10 @@
       if (nouveau !== null) { el.points[nouveau] = el.points[ancien]; }
       delete el.points[ancien];
       if (!Object.keys(el.points).length) { delete el.points; }
+    }
+    if (el.places && Object.prototype.hasOwnProperty.call(el.places, ancien)) {
+      if (nouveau !== null) { el.places[nouveau] = el.places[ancien]; }
+      delete el.places[ancien];
     }
     function suivre(obj) {
       if (!obj.condition || !obj.condition.regles) { return; }
@@ -1528,7 +1563,7 @@
       E.toutesColonnesDoc = colonnesEnLignes(await grist.docApi.fetchTable("_grist_Tables_column"));
     }
     await chargerRefValues();
-    R.monter($("#apercu"), { config: E.config, champs: champsPourRendu(), apercu: true, passerObligatoires: E.apercuPasser !== false });
+    R.monter($("#apercu"), { config: E.config, champs: champsPourRendu(), places: placesPourRendu(), apercu: true, passerObligatoires: E.apercuPasser !== false });
   }
 
   /* ---------- Vue « Publication » ---------- */
@@ -1917,6 +1952,20 @@
         await chargerMeta();
       }
 
+      // 3b ter. Places limitées : table Places, colonne Inscription et lien lu par le formulaire public.
+      if (window.PlacesLab.limitees(E.config).length || Object.keys(E.places || {}).length) {
+        await window.PlacesLab.installer(grist.docApi, E.tableId, E.config, E.toutesColonnes);
+        await chargerMeta();
+        await chargerPlaces();
+        var cibleP = E.config.publication && E.config.publication.lienGrist && M.analyserLienGrist(E.config.publication.lienGrist), colP = E.toutesColonnes.find(function (c) { return c.colId === window.PlacesLab.COL_LIEN; });
+        if (cibleP && colP && window.PlacesLab.limitees(E.config).length) {
+          var chP = colonnesEnLignes(await grist.docApi.fetchTable("_grist_Views_section_field"));
+          if (!chP.some(function (f) { return f.parentId === cibleP.section && f.colRef === colP.id; })) {
+            await grist.docApi.applyUserActions([["AddRecord", "_grist_Views_section_field", null, { parentId: cibleP.section, colRef: colP.id, parentPos: 2000 }]]);
+          }
+        }
+      }
+
       // 3c. Compteur de visites du document (table Visites) : le formulaire public n'a pas accès au document,
       //     le lien du compteur voyage donc avec la configuration du questionnaire.
       if (window.VisitesLab) {
@@ -1983,7 +2032,7 @@
       var col = el.colonne ? colonne(el.colonne) : null, type = (el.aCreer && el.aCreer.type) || el.type || (col && col.type) || "Text";
       if (!c.choix && el.colonne && /^Choice/.test(type) && col) { try { c.choix = (JSON.parse(col.widgetOptions || "{}").choices || []).slice(); } catch (e) { /* liste vide */ } }
       c.colonne = null; c.type = type; c.aCreer = { type: type };
-      delete c.colonneVoulue; delete c.colonneAutre; delete c.remplit;
+      delete c.colonneVoulue; delete c.colonneAutre; delete c.remplit; delete c.placesLignes;
     } else if (c.genre === "matrice") {
       (c.lignes || []).forEach(function (l) { l.id = M.nouvelId("l"); l.colonne = null; });
     } else if (c.genre === "repetable") {
@@ -2447,6 +2496,10 @@
       var liste = valeur.split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
       if (o.colonne && !o.aCreer) { E.choixModifies[o.colonne] = liste; }
       o.choix = liste;
+    } else if (prop.indexOf("place:") === 0) {
+      var cPlace = choixAffiches(o)[Number(prop.slice(6))], nPlace = window.PlacesLab.nombre(valeur);
+      o.places = o.places || {};
+      if (cPlace !== undefined) { if (nPlace === null) { delete o.places[cPlace]; } else { o.places[cPlace] = nPlace; } }
     } else if (prop === "lignesTexte") {
       var libs = valeur.split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
       var anciennes = o.lignes || [], parLibelle = {}, prises = {};
@@ -2515,7 +2568,7 @@
       var libelleListe = document.querySelector(".ed-item.est-choisi .ed-item__libelle");
       if (libelleListe) { libelleListe.textContent = libelleElement(o); }
       // Mode Construction : le questionnaire suit la saisie, à la sortie du champ.
-      if (E.modeQuestions === "construction" && finale) { rafraichirQuandCalme(); }
+      if ((E.modeQuestions === "construction" || prop.indexOf("place:") === 0) && finale) { rafraichirQuandCalme(); }
       else if (E.modeQuestions === "construction") {
         clearTimeout(E.minuteurConstruction);
         E.minuteurConstruction = setTimeout(function () {
